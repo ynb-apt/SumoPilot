@@ -1,116 +1,122 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SumoPilot</string>
-    <string name="intro">Steuerung für den Parrot Jumping Sumo</string>
-    <string name="steps">1.  Akku einsetzen und den Roboter einschalten.\n2.  Warten, bis beide Augen dauerhaft leuchten.\n3.  „Roboter suchen“ antippen und das WLAN „JumpingSumo-…“ auswählen.</string>
-    <string name="search">Roboter suchen</string>
-    <string name="manual">Im aktuellen WLAN suchen</string>
-    <string name="cancel">Abbrechen</string>
-    <string name="status_searching">Suche nach dem Roboter …</string>
-    <string name="status_connecting">Verbinde mit dem Roboter …</string>
-    <string name="err_not_found">Kein Roboter gefunden. Ist er eingeschaltet und in der Nähe?</string>
-    <string name="err_wifi_off">Bitte zuerst das WLAN einschalten.</string>
-    <string name="err_unreachable">In diesem WLAN antwortet kein Jumping Sumo.</string>
-    <string name="err_refused">Der Roboter ist schon mit einem anderen Gerät verbunden.</string>
-    <string name="err_shell">Der Roboter lässt sich gerade nicht umstellen. Bitte aus- und einschalten und noch einmal versuchen.</string>
-    <string name="err_home">Der Roboter ist nicht im Haus-WLAN angekommen. Warte, bis seine Augen wieder dauerhaft leuchten (sonst aus- und einschalten). Dann zeigt „Haus-WLAN“ → „Fehlerbericht“, woran es lag.</string>
-    <string name="err_home_unsupported">Diese Roboter-Version kann nicht ins Haus-WLAN.</string>
-    <string name="status_joining">Der Roboter wechselt ins Haus-WLAN. Dein Handy muss im selben WLAN sein. Noch höchstens %d Sekunden …</string>
-    <string name="home_wifi">Haus-WLAN</string>
-    <string name="home_name">WLAN-Name</string>
-    <string name="home_password">WLAN-Passwort</string>
-    <string name="home_password_saved">Passwort ist gespeichert</string>
-    <string name="home_name_wrong">1 bis 32 Zeichen</string>
-    <string name="home_password_wrong">8 bis 63 Zeichen</string>
-    <string name="home_info">Wähle gleich zuerst das WLAN „JumpingSumo-…“ aus. Danach wechselt der Roboter ins Haus-WLAN (WPA2). Aus- und Einschalten macht das rückgängig.\n\nDer Roboter hat keinen Passwortschutz: Jeder im selben WLAN kann ihn steuern und den WLAN-Schlüssel auslesen. Auch beim Einrichten wird der Schlüssel unverschlüsselt gefunkt.</string>
-    <string name="home_join">Einwählen</string>
-    <string name="home_report">Fehlerbericht</string>
-    <string name="share">Teilen</string>
-    <string name="close">Schließen</string>
-    <string name="err_lost">Verbindung verloren. Ist der Roboter zu weit weg oder der Akku leer?</string>
-    <string name="battery">Akku %d %%</string>
-    <string name="battery_unknown">Akku –</string>
+    <string name="intro">Control for the Parrot Jumping Sumo</string>
+    <string name="steps">1.  Insert the battery and switch the robot on.\n2.  Wait until both eyes stay lit.\n3.  Tap “Find robot” and choose the Wi-Fi “JumpingSumo-…”.</string>
+    <string name="language">Language: English</string>
+    <string name="search">Find robot</string>
+    <string name="manual">Search in the current Wi-Fi</string>
+    <string name="cancel">Cancel</string>
+    <string name="status_searching">Looking for the robot …</string>
+    <string name="status_connecting">Connecting to the robot …</string>
+    <string name="err_not_found">No robot found. Is it switched on and nearby?</string>
+    <string name="err_wifi_off">Please switch Wi-Fi on first.</string>
+    <string name="err_unreachable">No Jumping Sumo answers in this Wi-Fi.</string>
+    <string name="err_refused">The robot is already connected to another device.</string>
+    <string name="err_shell">The robot cannot be changed right now. Please switch it off and on and try again.</string>
+    <string name="err_home">The robot did not reach your home Wi-Fi. Wait until its eyes stay lit again (otherwise switch it off and on). Then “Home Wi-Fi” → “Error report” shows the reason.</string>
+    <string name="err_home_unsupported">This version of the robot cannot join a home Wi-Fi.</string>
+    <string name="status_joining">The robot is changing to your home Wi-Fi. Your phone must be in the same Wi-Fi. At most %d more seconds …</string>
+    <string name="home_wifi">Home Wi-Fi</string>
+    <string name="home_name">Wi-Fi name</string>
+    <string name="home_password">Wi-Fi password</string>
+    <string name="home_password_saved">Password is saved</string>
+    <string name="home_name_wrong">1 to 32 characters</string>
+    <string name="home_password_wrong">8 to 63 characters</string>
+    <string name="home_info">First choose the Wi-Fi “JumpingSumo-…”. Then the robot changes to your home Wi-Fi (WPA2). Switching it off and on undoes this.\n\nThe robot has no password: anyone in the same Wi-Fi can control it and read the Wi-Fi key. The key is also sent unencrypted during setup.</string>
+    <string name="home_join">Join</string>
+    <string name="home_report">Error report</string>
+    <string name="share">Share</string>
+    <string name="close">Close</string>
+    <string name="err_lost">Connection lost. Is the robot too far away or its battery empty?</string>
+    <string name="battery">Battery %d %%</string>
+    <string name="battery_unknown">Battery –</string>
     <string name="link">Signal %d/6</string>
     <string name="link_unknown">Signal –</string>
-    <string name="no_video">Warte auf das Kamerabild …</string>
-    <string name="photo">Foto</string>
-    <string name="photo_saved">Foto in der Galerie gespeichert</string>
-    <string name="photo_failed">Foto konnte nicht gespeichert werden</string>
-    <string name="photo_none">Noch kein Kamerabild da</string>
+    <string name="no_video">Waiting for the camera picture …</string>
+    <string name="photo">Photo</string>
+    <string name="photo_saved">Photo saved to the gallery</string>
+    <string name="photo_failed">The photo could not be saved</string>
+    <string name="photo_none">No camera picture yet</string>
     <string name="record">Video</string>
-    <string name="record_stop">● Stopp</string>
-    <string name="record_saved">Video in der Galerie gespeichert</string>
-    <string name="record_failed">Video konnte nicht gespeichert werden</string>
-    <string name="more">Mehr</string>
-    <string name="sound">Lautstärke</string>
-    <string name="voice">Stimme</string>
-    <string name="tilt_on">Kipp-Lenkung einschalten</string>
-    <string name="tilt_off">Kipp-Lenkung ausschalten</string>
-    <string name="tilt_started">Hebel gibt Gas, Handy kippen lenkt</string>
-    <string name="tilt_ended">Der Hebel lenkt wieder</string>
-    <string name="tape_start">Fahrt merken: Start</string>
-    <string name="tape_end">Fahrt merken: Ende</string>
-    <string name="tape_play">Gemerkte Fahrt abspielen</string>
-    <string name="tape_started">Ab jetzt merkt sich die App deine Fahrt</string>
-    <string name="tape_ended">Fahrt gemerkt. Abspielen unter „Mehr“</string>
-    <string name="tape_playing">Fahrt läuft. STOPP oder Hebel bricht ab</string>
-    <string name="disconnect">Trennen</string>
-    <string name="stop">STOPP</string>
-    <string name="long_jump">Weit\nspringen</string>
-    <string name="high_jump">Hoch\nspringen</string>
-    <string name="kick">Kicken</string>
-    <string name="spring_load">Feder spannen</string>
-    <string name="spring_release">Feder entspannen</string>
-    <string name="jump_low_battery">Akku schwach: Der Roboter springt erst wieder, wenn er geladen ist.</string>
-    <string name="jump_posture">Geht in Sprunghaltung und springt dann</string>
+    <string name="record_stop">● Stop</string>
+    <string name="record_saved">Video saved to the gallery</string>
+    <string name="record_failed">The video could not be saved</string>
+    <string name="more">More</string>
+    <string name="sound">Volume</string>
+    <string name="voice">Voice</string>
+    <string name="tilt_on">Turn on tilt steering</string>
+    <string name="tilt_off">Turn off tilt steering</string>
+    <string name="tilt_started">The stick is the throttle, tilt the phone to steer</string>
+    <string name="tilt_ended">The stick steers again</string>
+    <string name="tape_start">Remember drive: start</string>
+    <string name="tape_end">Remember drive: end</string>
+    <string name="tape_play">Repeat remembered drive</string>
+    <string name="tape_started">From now on the app remembers your drive</string>
+    <string name="tape_ended">Drive remembered. Repeat it under “More”</string>
+    <string name="tape_playing">Repeating the drive. STOP or the stick ends it</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="stop">STOP</string>
+    <string name="long_jump">Long\njump</string>
+    <string name="high_jump">High\njump</string>
+    <string name="kick">Kick</string>
+    <string name="spring_load">Load spring</string>
+    <string name="spring_release">Release spring</string>
+    <string name="jump_low_battery">Battery low: the robot will not jump again until it is charged.</string>
+    <string name="jump_posture">Changes to the jumping posture, then jumps</string>
     <string name="turn_left">↶ 90°</string>
     <string name="turn_around">180°</string>
     <string name="turn_right">90° ↷</string>
-    <string name="turn_left_desc">90 Grad nach links drehen</string>
-    <string name="turn_around_desc">Umdrehen</string>
-    <string name="turn_right_desc">90 Grad nach rechts drehen</string>
+    <string name="turn_left_desc">Turn 90 degrees left</string>
+    <string name="turn_around_desc">Turn around</string>
+    <string name="turn_right_desc">Turn 90 degrees right</string>
     <string name="tricks">Tricks</string>
-    <string name="posture">Haltung</string>
-    <string name="joystick_desc">Fahrhebel</string>
-    <string name="alert_low">Akku ist fast leer</string>
-    <string name="alert_critical">Akku ist leer, der Roboter schaltet gleich ab</string>
-    <string name="stuck">Der Roboter steckt fest</string>
-    <string name="jump_blocked">Der Sprungmotor ist blockiert</string>
-    <string name="jump_overheated">Der Sprungmotor ist zu heiß. Kurz abkühlen lassen.</string>
+    <string name="posture">Posture</string>
+    <string name="joystick_desc">Drive stick</string>
+    <string name="alert_low">The battery is almost empty</string>
+    <string name="alert_critical">The battery is empty, the robot is about to switch off</string>
+    <string name="stuck">The robot is stuck</string>
+    <string name="jump_blocked">The jump motor is blocked</string>
+    <string name="jump_overheated">The jump motor is too hot. Let it cool down for a moment.</string>
     <string-array name="speeds">
-        <item>Tempo 1</item>
-        <item>Tempo 2</item>
-        <item>Tempo 3</item>
+        <item>Speed 1</item>
+        <item>Speed 2</item>
+        <item>Speed 3</item>
     </string-array>
     <string-array name="volumes">
-        <item>Stumm</item>
-        <item>Leise</item>
-        <item>Mittel</item>
-        <item>Laut</item>
+        <item>Mute</item>
+        <item>Quiet</item>
+        <item>Medium</item>
+        <item>Loud</item>
     </string-array>
     <!-- Order matches the robot's audio themes 0..3 -->
     <string-array name="voices">
         <item>Normal</item>
-        <item>Roboter</item>
-        <item>Insekt</item>
+        <item>Robot</item>
+        <item>Insect</item>
         <item>Monster</item>
     </string-array>
     <!-- Order matches the robot's posture numbers 0..2 -->
     <string-array name="postures">
-        <item>Balancieren</item>
-        <item>Springen</item>
-        <item>Kicken</item>
+        <item>Balancing</item>
+        <item>Jumping</item>
+        <item>Kicking</item>
     </string-array>
     <!-- Order matches the robot's animation numbers 1..9 -->
     <string-array name="trick_names">
-        <item>Drehen</item>
-        <item>Klopfen</item>
-        <item>Kopfschütteln</item>
-        <item>Metronom</item>
-        <item>Wellen</item>
-        <item>Drehsprung</item>
-        <item>Drehen und aufstellen</item>
-        <item>Spirale</item>
+        <item>Spin</item>
+        <item>Tap</item>
+        <item>Shake head</item>
+        <item>Metronome</item>
+        <item>Waves</item>
+        <item>Spin jump</item>
+        <item>Spin and stand up</item>
+        <item>Spiral</item>
         <item>Slalom</item>
+    </string-array>
+    <!-- The languages to choose from, in their own words; same order as MainActivity.LANGUAGES -->
+    <string-array name="languages" translatable="false">
+        <item>English</item>
+        <item>Deutsch</item>
     </string-array>
 </resources>

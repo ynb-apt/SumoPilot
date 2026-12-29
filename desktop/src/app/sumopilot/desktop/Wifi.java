@@ -1,5 +1,7 @@
 package app.sumopilot.desktop;
 
+import static app.sumopilot.desktop.Text.t;
+
 import java.io.IOException;
 import java.net.InterfaceAddress;
 import java.net.NetworkInterface;
@@ -45,11 +47,11 @@ final class Wifi {
     synchronized void joinRobot(BooleanSupplier wanted, Chooser chooser) throws Problem {
         this.wanted = wanted;
         try {
-            if (!nmcli("radio", "wifi").equals("enabled")) throw new Problem("Bitte zuerst das WLAN einschalten.");
+            if (!nmcli("radio", "wifi").equals("enabled")) throw new Problem(t("Please switch Wi-Fi on first."));
             if (ssid().startsWith(ROBOT_PREFIX)) return; // the user connected by hand
             String device = lines("-g", "TYPE,DEVICE", "device").stream().filter(l -> l.startsWith("wifi:"))
                     .map(l -> l.substring(5)).findFirst()
-                    .orElseThrow(() -> new Problem("Dieser Computer hat kein WLAN."));
+                    .orElseThrow(() -> new Problem(t("This computer has no Wi-Fi.")));
             robot = choose(device, chooser);
             // When joining again after a lost connection, the usual Wi-Fi is already known.
             if (!joined) previous = lines("-g", "DEVICE,UUID", "connection", "show", "--active").stream()
@@ -79,12 +81,12 @@ final class Wifi {
             if (joined && robots.contains(robot)) return robot;
             if (!robots.isEmpty()) {
                 String choice = chooser.choose(robots);
-                if (choice == null) throw new Problem("Kein Roboter ausgewählt.");
+                if (choice == null) throw new Problem(t("No robot chosen."));
                 return choice;
             }
             sleep(1000);
         } while (System.nanoTime() < deadline);
-        throw new Problem("Kein Roboter gefunden. Ist er eingeschaltet und in der Nähe?");
+        throw new Problem(t("No robot found. Is it switched on and nearby?"));
     }
 
     /** Stops a {@link #joinRobot} running in another thread. */
@@ -159,12 +161,12 @@ final class Wifi {
             running = p;
             cancel(); // in case the user cancelled just before
             String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
-            if (p.waitFor() != 0) throw new Problem("Das WLAN ließ sich nicht wechseln: " + out);
+            if (p.waitFor() != 0) throw new Problem(t("The Wi-Fi could not be changed: {0}", out));
             return out;
         } catch (IOException e) {
-            throw new Problem("NetworkManager (nmcli) fehlt.");
+            throw new Problem(t("NetworkManager (nmcli) is missing."));
         } catch (InterruptedException e) {
-            throw new Problem("Abgebrochen.");
+            throw new Problem(t("Cancelled."));
         } finally {
             running = null;
         }
@@ -174,8 +176,8 @@ final class Wifi {
         try {
             Thread.sleep(ms);
         } catch (InterruptedException e) {
-            throw new Problem("Abgebrochen.");
+            throw new Problem(t("Cancelled."));
         }
-        if (!wanted.getAsBoolean()) throw new Problem("Abgebrochen.");
+        if (!wanted.getAsBoolean()) throw new Problem(t("Cancelled."));
     }
 }

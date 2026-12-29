@@ -5,7 +5,7 @@ body:
     attributes: {label: Robot / Roboter, options: [Jumping Sumo, Jumping Race, Jumping Night, Unknown]}
     validations: {required: true}
   - type: input
-    attributes: {label: SumoPilot version and system, placeholder: "2.0, Debian 13"}
+    attributes: {label: SumoPilot version and system, placeholder: "2.1, Debian 13"}
     validations: {required: true}
   - type: textarea
     attributes: {label: What did you do and what happened? / Was hast du gemacht und was ist passiert?, description: Please leave out Wi-Fi names and passwords. / Bitte ohne WLAN-Namen und Passwörter.}

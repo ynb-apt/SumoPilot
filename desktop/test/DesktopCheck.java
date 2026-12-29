@@ -1,5 +1,7 @@
 package app.sumopilot.desktop;
 
+import static app.sumopilot.desktop.Text.t;
+
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.KeyboardFocusManager;
@@ -47,6 +49,7 @@ public final class DesktopCheck {
             case "ball-still", "ball-circle", "ball-away", "ball-hide" -> ball(args[0].substring(5));
             case "gamepad" -> gamepad();
             case "luna" -> luna();
+            case "language" -> language();
             default -> throw new IllegalArgumentException(args[0]);
         }
         System.out.println(args[0] + ": " + (failed == 0 ? "OK" : failed + " FAILED"));
@@ -66,18 +69,44 @@ public final class DesktopCheck {
         until("window active", () -> app.frame.isActive());
     }
 
+    /** The app starts anew in the other language, while this one quits. */
+    private static void language() throws Exception {
+        open(null);
+        String other = either("Deutsch", "English"), connect = either("Verbinden", "Connect");
+        shot("start");
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            try {
+                Thread.sleep(3000);
+                var next = ProcessHandle.current().children().findFirst();
+                check("the next one is running", next.isPresent() && next.get().isAlive());
+                Process mcp = mcp();
+                String said = tool("status", "{}");
+                check("and speaks the other language", said.contains("“" + connect + "”"));
+                mcp.destroy();
+                next.ifPresent(ProcessHandle::destroy);
+            } catch (Exception e) {
+                failed++;
+            }
+            System.out.println("language: " + (failed == 0 ? "OK" : failed + " FAILED"));
+        }));
+        click(t("Language: English"));
+        shot("choice");
+        choose(other);
+        Thread.sleep(20_000);
+    }
+
     private static void driving() throws Exception {
         helpWanted = true;
         open("127.0.0.1");
         shot("start");
-        click("Verbinden");
-        until("connected", () -> visible("STOPP"));
+        click(t("Connect"));
+        until("connected", () -> visible(t("STOP")));
         check("help at the first start", app.frame.getGlassPane().isVisible());
         shot("help");
         key(KeyEvent.VK_W);
         check("any key closes the help", !app.frame.getGlassPane().isVisible() && moves().isEmpty());
         until("camera picture", () -> app.video.picture() != null);
-        until("battery shown", () -> visible("Akku 87 %"));
+        until("battery shown", () -> visible(either("Battery 87 %", "Akku 87 %")));
         shot("drive");
 
         // A held key on Linux: released and pressed again and again.
@@ -100,47 +129,47 @@ public final class DesktopCheck {
         check("no stutter while a key is held", dips == 1);
 
         key(KeyEvent.VK_H); // not in jumping posture yet
-        until("posture changed", () -> visible("Springen"));
+        until("posture changed", () -> visible(t("Jumping")));
         until("jumps by itself after that", () -> count("\"kind\": \"high\"") == 1);
         for (int k : new int[] {KeyEvent.VK_J, KeyEvent.VK_F, KeyEvent.VK_Q, KeyEvent.VK_E, KeyEvent.VK_R})
             key(k);
-        until("spring button follows", () -> visible("Feder entspannen"));
+        until("spring button follows", () -> visible(t("Release spring")));
         for (String wanted : new String[] {"\"to\": \"jumper\"", "\"kind\": \"high\"", "\"kind\": \"long\"", "jump_load",
                 "\"deg\": -90", "\"deg\": 90", "\"deg\": 180"}) until(wanted, () -> count(wanted) == 1);
 
         key(KeyEvent.VK_T);
         shot("tricks");
-        choose("Slalom");
+        choose(t("Slalom"));
         until("trick", () -> count("slalom") == 1);
         key(KeyEvent.VK_G);
-        choose("Kicken");
-        until("kick button", () -> visible("Kicken"));
+        choose(t("Kicking"));
+        until("kick button", () -> visible(t("Kick")));
         key(KeyEvent.VK_M);
         shot("more");
-        choose("Leise");
+        choose(t("Quiet"));
         key(KeyEvent.VK_M);
-        choose("Monster");
+        choose(t("Monster"));
         until("volume and voice", () -> count("\"percent\": 30") == 1 && count("monster") == 1);
 
-        click("Selbst fahren ▾");
+        click(t("Self-drive ▾"));
         shot("auto");
-        choose("Fahrt aufnehmen");
+        choose(t("Record a drive"));
         press(KeyEvent.VK_UP, true);
         Thread.sleep(600);
         press(KeyEvent.VK_UP, false);
         Thread.sleep(200);
         key(KeyEvent.VK_Q);
-        click("■ Aufnahme beenden");
+        click(t("■ End recording"));
         long before = moves().size();
-        click("Selbst fahren ▾");
-        choose("Aufgenommene Fahrt wiederholen");
-        check("button ends the repetition", visible("■ Beenden"));
+        click(t("Self-drive ▾"));
+        choose(t("Repeat the recorded drive"));
+        check("button ends the repetition", visible(t("■ End")));
         until("drive repeated", () -> count("\"deg\": -90") == 3);
         check("repeated drive moves", moves().size() > before + 3);
 
         key(KeyEvent.VK_G); // a jump that is still planned must not outlive STOPP
-        choose("Balancieren");
-        until("standing again", () -> visible("Balancieren"));
+        choose(t("Balancing"));
+        until("standing again", () -> visible(t("Balancing")));
         long high = count("\"kind\": \"high\"");
         key(KeyEvent.VK_H);
         key(KeyEvent.VK_SPACE);
@@ -150,15 +179,15 @@ public final class DesktopCheck {
         key(KeyEvent.VK_I);
         Thread.sleep(700);
         shot("numbers");
-        System.out.println("  " + all().stream().map(DesktopCheck::text).filter(x -> x.contains("Bilder/s")).findFirst().orElse("no numbers"));
-        check("good connection", visible("Verbindung gut") && visible("Antwort"));
+        System.out.println("  " + all().stream().map(DesktopCheck::text).filter(x -> x.contains(either("pictures/s", "Bilder/s"))).findFirst().orElse("no numbers"));
+        check("good connection", visible(t("Connection good")) && visible(either("Answer", "Antwort")));
         key(KeyEvent.VK_P);
-        until("photo", () -> String.valueOf(app.video.message()).startsWith("Foto gespeichert"));
+        until("photo", () -> String.valueOf(app.video.message()).startsWith(either("Photo saved", "Foto gespeichert")));
         shot("photo");
         key(KeyEvent.VK_V);
         Thread.sleep(3000);
         key(KeyEvent.VK_V);
-        until("video", () -> String.valueOf(app.video.message()).startsWith("Video gespeichert"));
+        until("video", () -> String.valueOf(app.video.message()).startsWith(either("Video saved", "Video gespeichert")));
 
         press(KeyEvent.VK_UP, true);
         Thread.sleep(500);
@@ -179,54 +208,54 @@ public final class DesktopCheck {
         key(KeyEvent.VK_F1);
         shot("help-small");
         key(KeyEvent.VK_ESCAPE);
-        click("Trennen");
-        until("back on start page", () -> visible("Verbinden"));
+        click(t("Disconnect"));
+        until("back on start page", () -> visible(t("Connect")));
         shot("start-small");
     }
 
     private static void home() throws Exception {
         open(null);
-        click("Im ganzen Haus fahren: Haus-WLAN einrichten");
+        click(t("Drive all over the house: set up home Wi-Fi"));
         until("own Wi-Fi suggested", () -> field(JTextField.class).getText().equals("Zuhause: Süd"));
-        click("Einwählen");
-        check("password required", visible("Das Passwort muss 8 bis 63 Zeichen haben"));
+        click(t("Join"));
+        check("password required", visible(t("The password must have 8 to 63 characters")));
         ui(() -> { field(JPasswordField.class).setText("geheim123"); return null; });
         shot("home");
-        click("Einwählen");
-        until("robot found at home", () -> visible("STOPP"));
+        click(t("Join"));
+        until("robot found at home", () -> visible(t("STOP")));
         shot("home-drive");
-        click("Trennen");
-        click("Im ganzen Haus fahren: Haus-WLAN einrichten");
+        click(t("Disconnect"));
+        click(t("Drive all over the house: set up home Wi-Fi"));
         shot("home-saved");
-        click("Fehlerbericht vom Roboter holen");
-        until("report", () -> visible("Kopieren"));
+        click(t("Get the error report from the robot"));
+        until("report", () -> visible(t("Copy")));
         shot("report");
-        click("Zurück");
-        click("Verbinden");
-        until("one button also finds the robot at home", () -> visible("STOPP"));
-        click("Trennen");
+        click(t("Back"));
+        click(t("Connect"));
+        until("one button also finds the robot at home", () -> visible(t("STOP")));
+        click(t("Disconnect"));
         Thread.sleep(700);
     }
 
     private static void ball(String kind) throws Exception {
         open("127.0.0.1");
-        click("Verbinden");
-        until("camera picture", () -> visible("STOPP") && app.video.picture() != null);
+        click(t("Connect"));
+        until("camera picture", () -> visible(t("STOP")) && app.video.picture() != null);
         key(KeyEvent.VK_2);
         key(KeyEvent.VK_B);
-        check("asks for a click", String.valueOf(app.video.hint()).startsWith("Klicke im Bild"));
+        check("asks for a click", String.valueOf(app.video.hint()).startsWith(either("Click on the ball", "Klicke im Bild")));
         clickPicture(320, 60); // the grey wall
-        check("refuses the wall", String.valueOf(app.video.message()).startsWith("Zu wenig Farbe"));
+        check("refuses the wall", String.valueOf(app.video.message()).startsWith(either("Not enough colour", "Zu wenig Farbe")));
         clickPicture(100, 460); // the brown floor
         String answer = String.valueOf(app.video.message()); // the noise decides which of the two
-        check("refuses the floor", answer.startsWith("Die Farbe kommt") || answer.startsWith("Zu wenig Farbe"));
+        check("refuses the floor", answer.startsWith(either("There is too much", "Die Farbe kommt")) || answer.startsWith(either("Not enough colour", "Zu wenig Farbe")));
         int[] spot = findBall();
         clickPicture(spot[0], spot[1]);
-        until("follows", () -> String.valueOf(app.video.hint()).startsWith("Folgt"));
+        until("follows", () -> String.valueOf(app.video.hint()).startsWith(either("Following", "Folgt")));
         shot("ball");
         double begin = distance();
         if (kind.equals("hide")) {
-            until("notices that the ball is gone", () -> String.valueOf(app.video.hint()).startsWith("Ball nicht zu sehen"));
+            until("notices that the ball is gone", () -> String.valueOf(app.video.hint()).startsWith(either("The ball is out of sight", "Ball nicht zu sehen")));
             Thread.sleep(2000);
             check("stands still without a ball", standing());
             shot("ball-gone");
@@ -243,7 +272,7 @@ public final class DesktopCheck {
         System.out.printf("  distance %.1f, later at most %.1f, now %.1f%n", begin, worst, distance());
         check("stays behind the ball", worst < (kind.equals("still") ? 1.3 : 2.5) && distance() > .3);
         if (kind.equals("still")) {
-            check("waits in front of the ball", String.valueOf(app.video.hint()).startsWith("Ball ist nah") && standing());
+            check("waits in front of the ball", String.valueOf(app.video.hint()).startsWith(either("The ball is near", "Ball ist nah")) && standing());
             press(KeyEvent.VK_DOWN, true);
             Thread.sleep(400);
             check("steering takes over", app.video.hint() == null && lastMove().contains("\"speed\": -"));
@@ -261,13 +290,13 @@ public final class DesktopCheck {
 
     private static void patrol(String kind) throws Exception {
         open("127.0.0.1");
-        click("Verbinden");
-        until("camera picture", () -> visible("STOPP") && app.video.picture() != null);
+        click(t("Connect"));
+        until("camera picture", () -> visible(t("STOP")) && app.video.picture() != null);
         key(KeyEvent.VK_2);
         key(KeyEvent.VK_U);
-        until("sets off", () -> String.valueOf(app.video.hint()).startsWith("Patrouille: ") && !standing());
+        until("sets off", () -> String.valueOf(app.video.hint()).startsWith(either("Patrol: ", "Patrouille: ")) && !standing());
         if (!kind.equals("patrol")) {
-            String hint = kind.equals("patrol-dark") ? "Zu dunkel" : "Kein Kamerabild";
+            String hint = kind.equals("patrol-dark") ? either("Too dark", "Zu dunkel") : either("No camera picture", "Kein Kamerabild");
             // For good: a stuttering picture may stop the robot for a moment before that, too.
             long[] since = {System.currentTimeMillis()};
             until("notices: " + hint, () -> {
@@ -285,7 +314,7 @@ public final class DesktopCheck {
             shot("patrol" + i);
         }
         key(KeyEvent.VK_V);
-        until("saves the video", () -> String.valueOf(app.video.message()).startsWith("Video gespeichert in "));
+        until("saves the video", () -> String.valueOf(app.video.message()).startsWith(either("Video saved in ", "Video gespeichert in ")));
         File[] logs = new File(System.getProperty("user.home"), "SumoPilot").listFiles((d, n) -> n.endsWith(".txt"));
         check("with the driving commands", logs != null && logs.length == 1 && java.nio.file.Files.readAllLines(logs[0].toPath()).size() > 5
                 && new File(logs[0].getPath().replace(".txt", ".avi")).length() > 100_000);
@@ -303,16 +332,16 @@ public final class DesktopCheck {
         // Blender takes so much time that there are few pictures here: only a rough check.
         check("knows roughly where it is", Math.abs(real - drawn) < .6 + .3 * real);
         shot("map");
-        click("Speichern");
-        until("saves the map", () -> String.valueOf(app.video.message()).startsWith("Karte gespeichert in "));
+        click(t("Save"));
+        until("saves the map", () -> String.valueOf(app.video.message()).startsWith(either("Map saved in ", "Karte gespeichert in ")));
         File[] maps = new File(System.getProperty("user.home"), "SumoPilot").listFiles((d, n) -> n.endsWith(".png"));
         check("as one picture", maps != null && maps.length == 1 && ImageIO.read(maps[0]).getWidth() > 900);
-        click("Neu");
+        click(t("New"));
         until("starts a new map", () -> app.map() == null || app.map().map().path.size() < 20);
         key(KeyEvent.VK_K);
-        check("hides the map", !visible("Neu"));
+        check("hides the map", !visible(t("New")));
         key(KeyEvent.VK_K);
-        check("shows it again", visible("Neu"));
+        check("shows it again", visible(t("New")));
         key(KeyEvent.VK_U);
         until("sets off once more", () -> !standing());
         press(KeyEvent.VK_DOWN, true);
@@ -333,6 +362,15 @@ public final class DesktopCheck {
     private static java.io.BufferedReader fromMcp;
     private static java.io.PrintStream toMcp;
     private static int asked;
+
+    /** Another process, as an AI's program would start it. */
+    private static Process mcp() throws Exception {
+        Process mcp = new ProcessBuilder(ProcessHandle.current().info().command().orElseThrow(), "-cp", System.getProperty("java.class.path"),
+                "-Duser.home=" + System.getProperty("user.home"), "app.sumopilot.desktop.Main", "--mcp").redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        fromMcp = mcp.inputReader(java.nio.charset.StandardCharsets.UTF_8);
+        toMcp = new java.io.PrintStream(mcp.getOutputStream(), true, "UTF-8");
+        return mcp;
+    }
 
     private static void ask(String method, String params) {
         toMcp.println("{\"jsonrpc\":\"2.0\",\"id\":" + ++asked + ",\"method\":\"" + method + "\",\"params\":" + params + "}");
@@ -356,66 +394,66 @@ public final class DesktopCheck {
     }
 
     private static void ai() throws Exception {
-        Process mcp = new ProcessBuilder(ProcessHandle.current().info().command().orElseThrow(), "-cp", System.getProperty("java.class.path"),
-                "-Duser.home=" + System.getProperty("user.home"), "app.sumopilot.desktop.Main", "--mcp").redirectError(ProcessBuilder.Redirect.INHERIT).start();
-        fromMcp = mcp.inputReader(java.nio.charset.StandardCharsets.UTF_8);
-        toMcp = new java.io.PrintStream(mcp.getOutputStream(), true, "UTF-8");
+        Process mcp = mcp();
         ask("initialize", "{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"check\",\"version\":\"1\"}}");
         check("introduces itself", told().contains("\"protocolVersion\":\"2025-06-18\""));
         toMcp.println("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
         ask("tools/list", "{}");
-        check("lists its tools", told().contains("\"fahren\""));
-        check("does nothing before the window is there", tool("fahren", "{\"tempo\":30,\"sekunden\":1}").contains("\"isError\":true"));
+        check("lists its tools", told().contains("\"drive\""));
+        check("does nothing before the window is there", tool("drive", "{\"speed\":30,\"seconds\":1}").contains("\"isError\":true"));
         open("127.0.0.1");
-        click("Verbinden");
-        until("camera picture", () -> visible("STOPP") && app.video.picture() != null);
-        check("nor before the user allows it", tool("fahren", "{\"tempo\":30,\"sekunden\":1}").contains("KI-Steuerung ist aus") && moves().isEmpty());
+        click(t("Connect"));
+        until("camera picture", () -> visible(t("STOP")) && app.video.picture() != null);
+        check("nor before the user allows it", tool("drive", "{\"speed\":30,\"seconds\":1}").contains("AI control is off") && moves().isEmpty());
         key(KeyEvent.VK_M);
-        choose("KI darf steuern");
-        for (int i = 0; i < 20 && !tool("status", "{}").contains("geradeaus"); i++) Thread.sleep(500); // the network is loading
-        check("sees how far it is free", tool("status", "{}").contains("geradeaus"));
-        check("knows the battery", tool("status", "{}").contains("Akku 87 %"));
-        keep(tool("kamera", "{}"), "ai-camera.jpg");
+        choose(t("The AI may drive"));
+        for (int i = 0; i < 20 && !tool("status", "{}").contains("ahead"); i++) Thread.sleep(500); // the network is loading
+        check("sees how far it is free", tool("status", "{}").contains("ahead"));
+        check("knows the battery", tool("status", "{}").contains("Battery 87 %"));
+        keep(tool("camera", "{}"), "ai-camera.jpg");
         double x = flat("x"), y = flat("y");
-        String answer = tool("fahren", "{\"tempo\":30,\"sekunden\":1.5}");
+        String answer = tool("drive", "{\"speed\":30,\"seconds\":1.5}");
         keep(answer, "ai-drove.jpg");
         shot("ai");
         double went = Math.hypot(flat("x") - x, flat("y") - y);
         System.out.printf("  drove %.2f m%n", went);
         check("drives as long as asked", went > .5 && went < 1.3 && standing());
         // The user writes to the AI in another window meanwhile.
-        ask("tools/call", "{\"name\":\"fahren\",\"arguments\":{\"tempo\":-20,\"sekunden\":2}}");
+        ask("tools/call", "{\"name\":\"drive\",\"arguments\":{\"speed\":-20,\"seconds\":2}}");
         until("reverses", () -> lastMove().contains("\"speed\": -20"));
         ui(() -> { app.frame.dispatchEvent(new java.awt.event.WindowEvent(app.frame, java.awt.event.WindowEvent.WINDOW_DEACTIVATED)); return null; });
         Thread.sleep(300);
         check("goes on when the window is not in front", !standing());
         told();
-        for (int i = 0; i < 4 && !answer.contains("Hindernis"); i++) answer = tool("fahren", "{\"tempo\":50,\"sekunden\":5}");
-        check("stops in front of an obstacle by itself", answer.contains("Hindernis") && standing());
+        for (int i = 0; i < 4 && !answer.contains("obstacle ahead"); i++) answer = tool("drive", "{\"speed\":50,\"seconds\":5}");
+        check("stops in front of an obstacle by itself", answer.contains("obstacle ahead") && standing());
         System.out.println("  " + flat("hits") + " hits");
         check("without touching it", flat("hits") == 0);
-        String turned = tool("drehen", "{\"grad\":90}");
-        double degrees = Double.parseDouble(turned.replaceAll(".* und (-?[0-9]+)° gedreht.*", "$1"));
+        String turned = tool("turn", "{\"degrees\":90}");
+        double degrees = Double.parseDouble(turned.replaceAll(".* and turned (-?[0-9]+)°.*", "$1"));
         check("turns and sees by how much", count("\"deg\": 90") == 1 && Math.abs(degrees - 90) < 25);
-        check("refuses nonsense", tool("fahren", "{\"tempo\":\"schnell\"}").contains("isError") && tool("trick", "{\"trick\":\"salto\"}").contains("isError"));
-        tool("patrouille", "{\"sekunden\":6}");
+        check("refuses nonsense", tool("drive", "{\"speed\":\"fast\"}").contains("isError") && tool("trick", "{\"trick\":\"salto\"}").contains("isError"));
+        tool("patrol", "{\"seconds\":6}");
         until("on patrol", () -> !standing());
         until("the patrol ends by itself", () -> app.video.hint() == null && standing());
-        keep(tool("karte", "{}"), "ai-map.png");
-        ask("tools/call", "{\"name\":\"fahren\",\"arguments\":{\"tempo\":-15,\"sekunden\":5}}");
+        keep(tool("map", "{}"), "ai-map.png");
+        ask("tools/call", "{\"name\":\"drive\",\"arguments\":{\"speed\":-15,\"seconds\":5}}");
         until("drives again", () -> !standing());
-        tool("stopp", "{}");
-        check("stopp gets through at once", standing());
+        tool("stop", "{}");
+        Thread.sleep(100); // the fake robot has to write it down
+        check("stop gets through at once", standing());
         told();
-        ask("tools/call", "{\"name\":\"fahren\",\"arguments\":{\"tempo\":-15,\"sekunden\":5}}");
+        ask("tools/call", "{\"name\":\"drive\",\"arguments\":{\"speed\":-15,\"seconds\":5}}");
         until("drives once more", () -> !standing());
-        click("STOPP");
+        click(t("STOP"));
         Thread.sleep(200);
-        check("the user's STOPP ends it", standing() && told().contains("Mensch hat"));
-        check("and locks the AI out", tool("fahren", "{\"tempo\":30,\"sekunden\":1}").contains("isError") && standing());
+        check("the user's STOPP ends it", standing() && told().contains("user has"));
+        check("and locks the AI out", tool("drive", "{\"speed\":30,\"seconds\":1}").contains("isError") && standing());
         mcp.getOutputStream().close();
         check("ends with the AI's program", mcp.waitFor(5, java.util.concurrent.TimeUnit.SECONDS));
     }
+
+    private static String either(String english, String german) { return Text.LANGUAGE.equals("de") ? german : english; }
 
     private static double flat(String what) throws Exception {
         String last = lines().stream().filter(l -> l.contains("\"flat\"")).reduce((a, b) -> b).orElseThrow();
@@ -458,33 +496,33 @@ public final class DesktopCheck {
     private static void lost() throws Exception {
         open(null);
         app.homeTimeoutMs = 9000;
-        click("Im ganzen Haus fahren: Haus-WLAN einrichten");
+        click(t("Drive all over the house: set up home Wi-Fi"));
         until("own Wi-Fi suggested", () -> field(JTextField.class).getText().equals("Zuhause: Süd"));
         ui(() -> { field(JPasswordField.class).setText("geheim123"); return null; });
-        click("Einwählen");
-        until("countdown", () -> visible("Noch höchstens 7 Sekunden"));
+        click(t("Join"));
+        until("countdown", () -> visible(either("At most 7 more seconds", "Noch höchstens 7 Sekunden")));
         shot("countdown");
         long begin = System.currentTimeMillis();
-        until("gives up", () -> visible("nicht im Haus-WLAN angekommen"));
+        until("gives up", () -> visible(either("did not reach your home Wi-Fi", "nicht im Haus-WLAN angekommen")));
         check("on time", System.currentTimeMillis() - begin < 9000);
         shot("lost");
         Thread.sleep(1500);
-        check("stays on the start page", visible("Verbinden"));
+        check("stays on the start page", visible(t("Connect")));
         for (int i = 0; i < 2; i++) { // the last time the fake nmcli hangs while connecting
-            click("Verbinden");
+            click(t("Connect"));
             Thread.sleep(i == 0 ? 9000 : 3000);
             shot("searching" + i);
-            if (visible("Abbrechen")) click("Abbrechen");
+            if (visible(t("Cancel"))) click(t("Cancel"));
             Thread.sleep(500);
         }
-        check("cancelled", visible("Verbinden"));
+        check("cancelled", visible(t("Connect")));
     }
 
     /** Horn, own sounds and the eyes. */
     private static void extras() throws Exception {
         open("127.0.0.1");
-        click("Verbinden");
-        until("camera picture", () -> visible("STOPP") && app.video.picture() != null);
+        click(t("Connect"));
+        until("camera picture", () -> visible(t("STOP")) && app.video.picture() != null);
         Path shell = log.toPath().resolveSibling("shell"), stored = shell.resolve("data/ftp/sumopilot/posture.wav");
         Path[] voices = {shell.resolve("audio/robot"), shell.resolve("audio/insect"), shell.resolve("audio/monster")};
 
@@ -506,7 +544,7 @@ public final class DesktopCheck {
         key(KeyEvent.VK_N);
         until("horn", () -> count("\"posture\"") == 1);
         use(Sounds.HORN, wav);
-        until("own sound arrives", () -> said("Neuer Ton für"));
+        until("own sound arrives", () -> said(either("The new sound for", "Neuer Ton für")));
         until("and is played", () -> count("\"posture\"") == 2);
         try (var in = javax.sound.sampled.AudioSystem.getAudioInputStream(stored.toFile())) {
             var f = in.getFormat();
@@ -529,25 +567,25 @@ public final class DesktopCheck {
                 .equals("/data/ftp/sumopilot/posture.wav") && Files.readString(v.resolve("posture.wav.original")).startsWith("original"));
 
         use(Sounds.HORN, quiet);
-        until("silence refused", () -> said("nichts zu hören"));
+        until("silence refused", () -> said(either("nothing to hear", "nichts zu hören")));
         if (new ProcessBuilder("ffmpeg", "-v", "error", "-i", wav.getPath(), mp3.getPath()).start().waitFor() == 0) {
             use(Sounds.FALL, mp3);
-            until("mp3", () -> said("Herunterfallen“ ist auf"));
+            until("mp3", () -> said(either("Falling” is on", "Herunterfallen“ ist auf")));
         }
         use(Sounds.HORN, wav); // a second time: the original must survive
         until("changed again", () -> count("\"posture\"") == 3);
         use(Sounds.HORN, log);
-        until("no sound file", () -> said("nicht lesen"));
+        until("no sound file", () -> said(either("cannot be read", "nicht lesen")));
         key(KeyEvent.VK_M);
         shot("menu");
-        choose("Alle Originaltöne zurück");
-        until("originals back", () -> said("wie ab Werk"));
+        choose(t("Restore all original sounds"));
+        until("originals back", () -> said(either("as they were when new", "wie ab Werk")));
         for (Path v : voices) check(v.getFileName() + " as before", Files.readString(v.resolve("posture.wav")).equals("original " + v.getFileName() + " posture")
                 && Files.exists(v.resolve("fall.wav")) && Files.list(v).noneMatch(f -> f.toString().endsWith(".original")));
         check("also a linked one", Files.readSymbolicLink(voices[0].resolve("fall.wav")).toString().equals("fail.wav"));
 
         key(KeyEvent.VK_M);
-        choose("Rot");
+        choose(t("Red"));
         until("red eyes", () -> lines().get(lines().size() - 1).contains("[0, 0, true, true]"));
         shot("red");
         press(KeyEvent.VK_UP, true);
@@ -557,10 +595,10 @@ public final class DesktopCheck {
         until("red again", () -> count("\"plan\"") >= 2);
         until("plays again when over", () -> count("plan_over") >= 1 && count("\"plan\"") >= 3);
         key(KeyEvent.VK_M);
-        choose("Wechselblinker");
+        choose(t("Alternating"));
         until("alternates", () -> count("[0, 255, true, false]") > 2 && count("[255, 0, false, true]") > 2);
         key(KeyEvent.VK_M);
-        choose("Normal (Grün)");
+        choose(t("Normal (green)"));
         Thread.sleep(600);
         long plans = count("\"plan\"");
         Thread.sleep(2500);
@@ -579,17 +617,17 @@ public final class DesktopCheck {
     /** Another Wi-Fi band means a lost connection, which the app has to restore by itself. */
     private static void band() throws Exception {
         open("127.0.0.1");
-        click("Verbinden");
-        until("camera picture", () -> visible("STOPP") && app.video.picture() != null);
+        click(t("Connect"));
+        until("camera picture", () -> visible(t("STOP")) && app.video.picture() != null);
         key(KeyEvent.VK_I);
-        until("band shown", () -> visible("2,4 GHz, Kanal 6"));
+        until("band shown", () -> visible(either("2.4 GHz, channel 6", "2,4 GHz, Kanal 6")));
         key(KeyEvent.VK_M);
-        choose("5 GHz: weniger Störungen");
+        choose(t("5 GHz: less interference"));
         until("robot told", () -> count("wifi_band") == 1);
-        until("notices the loss", () -> visible("verbindet sich neu"));
+        until("notices the loss", () -> visible(either("is reconnecting", "verbindet sich neu")));
         shot("reconnecting");
-        until("connected again", () -> visible("STOPP"));
-        until("new band", () -> visible("5 GHz, Kanal 40") && app.video.picture() != null);
+        until("connected again", () -> visible(t("STOP")));
+        until("new band", () -> visible(either("5 GHz, channel 40", "5 GHz, Kanal 40")) && app.video.picture() != null);
         press(KeyEvent.VK_UP, true);
         Thread.sleep(400);
         check("drives again", !standing());
@@ -600,8 +638,8 @@ public final class DesktopCheck {
 
     private static void silent() throws Exception {
         open("127.0.0.2");
-        click("Verbinden");
-        until("firewall hint", () -> visible("Firewall"));
+        click(t("Connect"));
+        until("firewall hint", () -> visible(either("firewall", "Firewall")));
         shot("silent");
     }
 
@@ -653,10 +691,10 @@ public final class DesktopCheck {
         open("127.0.0.1");
         pad = new FileOutputStream("/dev/input/js0");
         for (int i = 0; i < 8; i++) send(0x82, i, i == rt || i == lt ? -32767 : 0);
-        until("shown on the start page", () -> visible("Luna Gamepad verbunden. Menü-Taste oder A: Roboter verbinden"));
+        until("shown on the start page", () -> visible(either("Luna Gamepad connected. Menu button or A: connect to the robot", "Luna Gamepad verbunden. Menü-Taste oder A: Roboter verbinden")));
         shot("start");
         tap(menu);
-        until("menu button connects", () -> visible("STOPP"));
+        until("menu button connects", () -> visible(t("STOP")));
         shot("help");
         tap(a);
         check("a button only closes the help", !app.frame.getGlassPane().isVisible() && count("\"kind\"") == 0);
@@ -665,7 +703,7 @@ public final class DesktopCheck {
         cross(crossY, -1);
         cross(crossY, -1);
         cross(crossY, -1);
-        check("cross up: fast", app.video.message().equals("Tempo: Schnell"));
+        check("cross up: fast", app.video.message().equals(either("Speed: Fast", "Tempo: Schnell")));
         send(2, leftY, -32767);
         check("stick forward", lastMove().contains("\"speed\": 100, \"turn\": 0"));
         send(2, rightX, 32767);
@@ -684,7 +722,7 @@ public final class DesktopCheck {
         check("and stops", lastMove().contains("\"speed\": 0, \"turn\": 0"));
         cross(crossY, 1);
         cross(crossY, 1);
-        check("cross down: slow", app.video.message().equals("Tempo: Langsam"));
+        check("cross down: slow", app.video.message().equals(either("Speed: Slow", "Tempo: Langsam")));
 
         tap(lb);
         tap(rb);
@@ -697,23 +735,23 @@ public final class DesktopCheck {
         tap(y);
         until("loads the spring", () -> count("jump_load") == 1);
         cross(crossX, 1);
-        until("takes a photo", () -> String.valueOf(app.video.message()).startsWith("Foto gespeichert"));
+        until("takes a photo", () -> String.valueOf(app.video.message()).startsWith(either("Photo saved", "Foto gespeichert")));
         cross(crossX, -1);
-        until("draws the map", () -> visible("Neu"));
+        until("draws the map", () -> visible(t("New")));
         cross(crossX, -1);
-        until("and not", () -> !visible("Neu"));
+        until("and not", () -> !visible(t("New")));
         tap(menu);
-        until("goes on patrol", () -> visible("■ Beenden"));
+        until("goes on patrol", () -> visible(t("■ End")));
         Thread.sleep(500);
         tap(b);
-        check("B stops it", visible("Selbst fahren ▾") && standing());
+        check("B stops it", visible(t("Self-drive ▾")) && standing());
         tap(menu);
-        until("patrol again", () -> visible("■ Beenden"));
+        until("patrol again", () -> visible(t("■ End")));
         send(2, leftY, -32767);
-        check("the stick takes over", visible("Selbst fahren ▾") && lastMove().contains("\"speed\": 3"));
+        check("the stick takes over", visible(t("Self-drive ▾")) && lastMove().contains("\"speed\": 3"));
         pad.close(); // battery empty while driving
         until("a lost controller stops the robot", () -> standing());
-        until("and is announced", () -> "Gamepad getrennt".equals(app.video.message()));
+        until("and is announced", () -> t("Gamepad disconnected").equals(app.video.message()));
     }
 
     // ---- helpers ----

@@ -8,8 +8,8 @@ android {
         applicationId "app.sumopilot"
         minSdk 29      // first version that lets an app pick a Wi-Fi itself
         targetSdk 36
-        versionCode 6
-        versionName "1.4.1"
+        versionCode 7
+        versionName "1.5"
     }
     buildTypes {
         // The key of this computer: updates only install over a version signed with the same one.

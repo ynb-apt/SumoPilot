@@ -16,7 +16,7 @@ final class DriveLog {
 
     DriveLog(File target) throws IOException {
         out = new PrintWriter(target, StandardCharsets.UTF_8);
-        out.println("# SumoPilot: Millisekunden seit Videobeginn, Tempo, Lenkung (-100 bis 100)");
+        out.println("# SumoPilot: milliseconds since the video began, speed, steering (-100 to 100)");
         out.println("0 0 0");
     }
 

@@ -1,5 +1,7 @@
 package app.sumopilot.desktop;
 
+import static app.sumopilot.desktop.Text.t;
+
 import app.sumopilot.robot.FloorView;
 import app.sumopilot.robot.Lights;
 import app.sumopilot.robot.RoomMap.Pose;
@@ -35,9 +37,9 @@ import javax.swing.Timer;
  * whatever the user does goes first.
  */
 final class AiControl {
-    static final List<String> JUMPS = List.of("hoch", "weit"), POSTURES = List.of("balancieren", "springen", "kicken"),
-            TRICKS = List.of("drehen", "klopfen", "kopfschuetteln", "metronom", "wellen", "drehsprung", "drehen_und_aufstellen", "spirale", "slalom"),
-            EYES = List.of("am_hellsten", "gedimmt", "aus", "rot", "blinken", "wechselblinker", "pulsieren", "normal");
+    static final List<String> JUMPS = List.of("high", "long"), POSTURES = List.of("balancing", "jumping", "kicking"),
+            TRICKS = List.of("spin", "tap", "shake_head", "metronome", "waves", "spin_jump", "spin_and_stand_up", "spiral", "slalom"),
+            EYES = List.of("brightest", "dimmed", "off", "red", "blinking", "alternating", "pulsing", "normal");
     private static final double HALF_WIDTH = .175; // of the robot and some reserve, metres
     private static final int FORWARD = 50, BACKWARD = 30, STEER = 30, UNPROTECTED = 25; // percent
     private static final int LONGEST_MS = 5000, NO_PICTURE_MS = 700;
@@ -129,7 +131,7 @@ final class AiControl {
                 result = Mcp.problem(e.getMessage());
             } catch (Exception e) {
                 System.err.println(e);
-                result = Mcp.problem("Das ging schief: " + e);
+                result = Mcp.problem("That went wrong: " + e);
             }
             Channels.newOutputStream(c).write((Json.write(result) + "\n").getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
@@ -143,61 +145,61 @@ final class AiControl {
     }
 
     private Map<String, Object> call(String tool, Object args) throws Exception {
-        if (!allowed()) throw new Refused("Der Mensch hat die KI-Steuerung ausgeschaltet.");
-        if (!ui(app::connected)) throw new Refused("Der Roboter ist nicht verbunden. Der Mensch muss in SumoPilot „Verbinden“ anklicken.");
+        if (!allowed()) throw new Refused("The user has switched AI control off.");
+        if (!ui(app::connected)) throw new Refused("The robot is not connected. The user must click “" + t("Connect") + "” in SumoPilot.");
         switch (tool) {
             case "status" -> { return answer(ui(this::state)); }
-            case "kamera" -> { return withPicture(freeText()); }
-            case "karte" -> { return map(); }
-            case "stopp" -> {
+            case "camera" -> { return withPicture(freeText()); }
+            case "map" -> { return map(); }
+            case "stop" -> {
                 ui(() -> {
                     app.emergencyStop();
                     return null;
                 });
-                return answer("Angehalten.");
+                return answer("Stopped.");
             }
             default -> { }
         }
         turn.lock();
         try {
-            if (!allowed()) throw new Refused("Der Mensch hat die KI-Steuerung ausgeschaltet.");
+            if (!allowed()) throw new Refused("The user has switched AI control off.");
             return switch (tool) {
-                case "fahren" -> drive(number(args, "tempo", -BACKWARD, FORWARD, null), number(args, "lenkung", -STEER, STEER, 0.0),
-                        number(args, "sekunden", .2, LONGEST_MS / 1000.0, null));
-                case "drehen" -> turnBy(number(args, "grad", -180, 180, null));
-                case "patrouille" -> patrol(number(args, "sekunden", 5, 600, 60.0));
-                case "springen" -> {
-                    int type = one(args, "art", JUMPS) == 0 ? SumoClient.JUMP_HIGH : SumoClient.JUMP_LONG;
-                    if (ui(app::tooWeakToJump)) throw new Refused("Zum Springen ist der Akku zu leer.");
-                    act("springt", () -> app.aiJump(type));
+                case "drive" -> drive(number(args, "speed", -BACKWARD, FORWARD, null), number(args, "steering", -STEER, STEER, 0.0),
+                        number(args, "seconds", .2, LONGEST_MS / 1000.0, null));
+                case "turn" -> turnBy(number(args, "degrees", -180, 180, null));
+                case "patrol" -> patrol(number(args, "seconds", 5, 600, 60.0));
+                case "jump" -> {
+                    int type = one(args, "kind", JUMPS) == 0 ? SumoClient.JUMP_HIGH : SumoClient.JUMP_LONG;
+                    if (ui(app::tooWeakToJump)) throw new Refused("The battery is too low for jumping.");
+                    act(t("AI: jumps"), () -> app.aiJump(type));
                     Thread.sleep(4000); // it may have to change its posture first
-                    yield withPicture("Gesprungen, falls Platz und Akku reichten. " + ui(this::state));
+                    yield withPicture("Jumped, if there was enough room and charge. " + ui(this::state));
                 }
-                case "haltung" -> {
-                    int to = one(args, "haltung", POSTURES);
-                    act("wechselt die Haltung", () -> app.perform(c -> c.posture(to)));
+                case "posture" -> {
+                    int to = one(args, "posture", POSTURES);
+                    act(t("AI: changes the posture"), () -> app.perform(c -> c.posture(to)));
                     Thread.sleep(2500);
                     yield answer(ui(this::state));
                 }
                 case "trick" -> {
                     int id = one(args, "trick", TRICKS) + 1;
-                    act("macht einen Trick", () -> app.perform(c -> c.animation(id)));
+                    act(t("AI: does a trick"), () -> app.perform(c -> c.animation(id)));
                     Thread.sleep(4000);
-                    yield withPicture("Der Trick läuft oder ist fertig.");
+                    yield withPicture("The trick is running or finished.");
                 }
-                case "hupen" -> {
-                    act("hupt", () -> app.perform(SumoClient::horn));
-                    yield answer("Gehupt.");
+                case "honk" -> {
+                    act(t("AI: honks"), () -> app.perform(SumoClient::horn));
+                    yield answer("Honked.");
                 }
-                case "augen" -> {
-                    int to = one(args, "licht", EYES);
-                    act("stellt die Augen um", () -> {
+                case "eyes" -> {
+                    int to = one(args, "light", EYES);
+                    act(t("AI: changes the eyes"), () -> {
                         if (to < Lights.values().length) app.shine(Lights.values()[to]);
                         else app.perform(c -> c.lights(null));
                     });
-                    yield answer("Die Augen stellen sich gleich um.");
+                    yield answer("The eyes will change in a moment.");
                 }
-                default -> throw new Refused("Das gibt es nicht: " + tool);
+                default -> throw new Refused("There is no such tool: " + tool);
             };
         } finally {
             turn.unlock();
@@ -210,15 +212,16 @@ final class AiControl {
         boolean sees = free != null && !free.dark && System.nanoTime() - free.at < 1_500_000_000L;
         double tempo = sees ? speed : Math.min(speed, UNPROTECTED);
         Object mine = new Object();
-        Pose before = begin(mine, String.format(Locale.GERMAN, "fährt %.1f Sekunden %s", seconds, speed < 0 ? "zurück" : "vorwärts"));
+        Pose before = begin(mine, speed < 0 ? t("AI: drives backward for {0} seconds", Text.number("%.1f", seconds))
+                : t("AI: drives forward for {0} seconds", Text.number("%.1f", seconds)));
         long end = System.nanoTime() + (long) (seconds * 1e9);
         String why = null;
         try {
             while (why == null && System.nanoTime() < end) {
-                if (movement != mine) why = "Abgebrochen: STOPP, oder der Mensch hat übernommen.";
-                else if (!ui(app::connected)) why = "Abgebrochen: Die Verbindung ist weg.";
-                else if (app.video.pictureAge() > NO_PICTURE_MS) why = "Angehalten: Es kommt kein Kamerabild mehr.";
-                else if (tempo > 0 && sees && free.ahead < room(tempo)) why = "Von selbst angehalten: Vor ihm ist ein Hindernis.";
+                if (movement != mine) why = "Ended early: STOP, or the user has taken over.";
+                else if (!ui(app::connected)) why = "Ended early: the connection is gone.";
+                else if (app.video.pictureAge() > NO_PICTURE_MS) why = "Stopped: no more camera pictures arrive.";
+                else if (tempo > 0 && sees && free.ahead < room(tempo)) why = "Stopped by itself: there is an obstacle ahead.";
                 else {
                     ui(() -> {
                         if (movement == mine) app.robotDrive((int) Math.round(tempo), (int) Math.round(steer));
@@ -230,7 +233,7 @@ final class AiControl {
         } finally {
             end(mine);
         }
-        return report((why == null ? "Gefahren." : why) + (tempo < speed ? " Ohne Hinderniserkennung nur mit Tempo " + UNPROTECTED + "." : ""), before);
+        return report((why == null ? "Done driving." : why) + (tempo < speed ? " Without obstacle detection, only at speed " + UNPROTECTED + "." : ""), before);
     }
 
     /** The faster, the more room it needs to stop: the picture arrives late, and so does the command. */
@@ -238,7 +241,7 @@ final class AiControl {
 
     private Map<String, Object> turnBy(double degrees) throws Exception {
         Object mine = new Object();
-        Pose before = begin(mine, String.format(Locale.GERMAN, "dreht sich um %.0f°", degrees));
+        Pose before = begin(mine, t("AI: turns by {0}°", Math.round(degrees)));
         try {
             ui(() -> {
                 if (movement == mine) app.robotTurn(degrees);
@@ -249,12 +252,12 @@ final class AiControl {
         } finally {
             end(mine);
         }
-        return report("Gedreht.", before);
+        return report("Done turning.", before);
     }
 
     private Map<String, Object> patrol(double seconds) throws Exception {
         String problem = ui(() -> {
-            if (!app.startPatrolForAi()) return "Die Patrouille geht nicht: Es ist noch kein Kamerabild da.";
+            if (!app.startPatrolForAi()) return "The patrol cannot start: there is no camera picture yet.";
             patrolling = true;
             if (patrolEnd != null) patrolEnd.stop();
             patrolEnd = new Timer((int) (seconds * 1000), e -> {
@@ -265,7 +268,7 @@ final class AiControl {
             return null;
         });
         if (problem != null) throw new Refused(problem);
-        return answer(String.format(Locale.GERMAN, "Die Patrouille läuft %.0f Sekunden lang.", seconds));
+        return answer(String.format(Locale.ROOT, "The patrol will run for %.0f seconds.", seconds));
     }
 
     /** @return where it was */
@@ -274,7 +277,7 @@ final class AiControl {
             app.letGo();
             if (patrolEnd != null) patrolEnd.stop();
             movement = mine;
-            app.video.say("KI: " + what);
+            app.video.say(what);
             return app.position();
         });
     }
@@ -293,7 +296,7 @@ final class AiControl {
     private void act(String what, Runnable action) throws Exception {
         ui(() -> {
             app.letGo();
-            app.video.say("KI: " + what);
+            app.video.say(what);
             action.run();
             return null;
         });
@@ -311,41 +314,41 @@ final class AiControl {
 
     private String freeText() {
         Free f = free;
-        if (f == null || System.nanoTime() - f.at > 2_000_000_000L) return "Freie Strecke unbekannt, die Hinderniserkennung läuft gerade nicht.";
-        if (f.dark) return "Freie Strecke unbekannt, es ist zu dunkel.";
-        return "Freie Strecke, geschätzt: links (30°) " + metres(f.left) + ", geradeaus " + metres(f.ahead) + ", rechts (30°) " + metres(f.right) + ".";
+        if (f == null || System.nanoTime() - f.at > 2_000_000_000L) return "Free distance unknown, obstacle detection is not running right now.";
+        if (f.dark) return "Free distance unknown, it is too dark.";
+        return "Free distance, estimated: left (30°) " + metres(f.left) + ", ahead " + metres(f.ahead) + ", right (30°) " + metres(f.right) + ".";
     }
 
     private static String metres(double m) {
-        return m >= FloorView.FAR - .01 ? "3 m oder mehr" : m < .2 ? "nichts" : String.format(Locale.GERMAN, "%.1f m", m);
+        return m >= FloorView.FAR - .01 ? "3 m or more" : m < .2 ? "none" : String.format(Locale.ROOT, "%.1f m", m);
     }
 
     private String state() {
-        return app.stateForAi() + (busy() ? " Er ist unterwegs." : " Er steht.") + " " + freeText() + " " + place(app.position());
+        return app.stateForAi() + (busy() ? " It is moving." : " It is standing.") + " " + freeText() + " " + place(app.position());
     }
 
     private static String place(Pose p) {
-        if (p == null) return "Standort noch unbekannt.";
-        return String.format(Locale.GERMAN, "Standort auf der Karte: x %.1f m, y %.1f m, Blickrichtung %.0f° (0° ist oben, 90° rechts).", p.x(), p.y(),
+        if (p == null) return "Position still unknown.";
+        return String.format(Locale.ROOT, "Position on the map: x %.1f m, y %.1f m, facing %.0f° (0° is up, 90° is right).", p.x(), p.y(),
                 (Math.toDegrees(p.heading()) % 360 + 360) % 360);
     }
 
     private Map<String, Object> report(String what, Pose before) throws Exception {
         Pose now = ui(app::position);
-        String moved = before == null || now == null ? "" : String.format(Locale.GERMAN, " Laut Kamera etwa %.1f m bewegt und %.0f° gedreht.",
+        String moved = before == null || now == null ? "" : String.format(Locale.ROOT, " According to the camera, moved about %.1f m and turned %.0f°.",
                 Math.hypot(now.x() - before.x(), now.y() - before.y()), Math.toDegrees(turned(now.heading() - before.heading())));
         return withPicture(what + moved + " " + freeText() + " " + place(now));
     }
 
     private Map<String, Object> withPicture(String text) throws Exception {
         byte[] jpeg = ui(app.video::jpeg);
-        if (jpeg == null || app.video.pictureAge() > 2000) return answer(text + " Es ist kein aktuelles Kamerabild da.");
+        if (jpeg == null || app.video.pictureAge() > 2000) return answer(text + " There is no current camera picture.");
         return answer(text, picture(jpeg, "image/jpeg"));
     }
 
     private Map<String, Object> map() throws Exception {
         Mapping.View now = ui(app::map);
-        if (now == null) throw new Refused("Es gibt noch keine Karte. Sie entsteht beim Fahren.");
+        if (now == null) throw new Refused("There is no map yet. It is drawn while driving.");
         BufferedImage paper = MapPicture.paper(now);
         double scale = Math.min(1, 900.0 / Math.max(paper.getWidth(), paper.getHeight()));
         BufferedImage small = new BufferedImage((int) (paper.getWidth() * scale), (int) (paper.getHeight() * scale), BufferedImage.TYPE_INT_RGB);
@@ -355,8 +358,8 @@ final class AiControl {
         g.dispose();
         ByteArrayOutputStream png = new ByteArrayOutputStream();
         javax.imageio.ImageIO.write(small, "png", png);
-        return answer("Dunkel sind Wände und Möbel, hellgrün ist freier Boden, der Rest ist unbekannt. Ein Kästchen ist 1 Meter. "
-                + place(ui(app::position)) + (now.sure() ? "" : " Der Standort ist gerade nur geschätzt."), picture(png.toByteArray(), "image/png"));
+        return answer("Walls and furniture are dark, free floor is light green, the rest is unknown. One square is 1 metre. "
+                + place(ui(app::position)) + (now.sure() ? "" : " The position is only an estimate right now."), picture(png.toByteArray(), "image/png"));
     }
 
     private static double turned(double a) { return a - 2 * Math.PI * Math.round(a / (2 * Math.PI)); }
@@ -377,13 +380,13 @@ final class AiControl {
     private static double number(Object args, String name, double least, double most, Double usual) throws Refused {
         Object v = Json.get(args, name);
         if (v == null && usual != null) return usual;
-        if (!(v instanceof Double d) || d.isNaN()) throw new Refused("„" + name + "“ muss eine Zahl sein.");
+        if (!(v instanceof Double d) || d.isNaN()) throw new Refused("“" + name + "” must be a number.");
         return Math.max(least, Math.min(most, d));
     }
 
     private static int one(Object args, String name, List<String> of) throws Refused {
         int i = of.indexOf(String.valueOf(Json.get(args, name)));
-        if (i < 0) throw new Refused("„" + name + "“ muss eins davon sein: " + String.join(", ", of));
+        if (i < 0) throw new Refused("“" + name + "” must be one of: " + String.join(", ", of));
         return i;
     }
 

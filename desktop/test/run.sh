@@ -1,6 +1,6 @@
 #!/bin/bash
 # Tests the desktop app against the simulators, in its own network and on an invisible screen.
-# Needs a JDK, Blender, kwin_wayland, Xwayland, Pillow, busybox and bwrap.   Usage: run.sh [result folder]
+# Needs a JDK, Blender, kwin_wayland, Xwayland, Pillow, busybox and bwrap.   Usage: [SPEAK=de] run.sh [result folder]
 set -e
 cd "$(dirname "$0")/.."
 if [ -z "$MODE" ]; then
@@ -10,7 +10,10 @@ if [ -z "$MODE" ]; then
   export AI="$PWD/ai:$(echo "$PWD"/ai/onnxruntime-*.jar)"
   javac --release 17 -encoding UTF-8 -cp "$AI" -d "$CLASSES" ../app/src/main/java/app/sumopilot/robot/*.java \
     src/app/sumopilot/desktop/*.java test/DesktopCheck.java
-  for m in ${ONLY-gamepad luna drive home lost silent band extras ball-still ball-circle ball-away ball-hide}; do  # side by side, each with its own robot, network and screen
+  mkdir -p "$CLASSES/app/sumopilot/desktop/lang" && cp src/app/sumopilot/desktop/lang/*.txt "$CLASSES/app/sumopilot/desktop/lang/"
+  python3 test/texts.py
+  for m in ${ONLY-language gamepad luna drive home lost silent band extras ball-still ball-circle ball-away ball-hide}; do  # side by side, each with its own robot, network and screen
+    while [ "$(jobs -rp | wc -l)" -ge 4 ]; do wait -n; done  # but not too many, the robot must answer in time
     rm -rf "$BASE/$m"
     MODE=$m OUT="$BASE/$m" unshare -Urnm "$PWD/test/run.sh" &
   done
@@ -68,6 +71,6 @@ if [ "$MODE" = luna ]; then  # an Amazon Luna controller by Bluetooth, for the w
 fi
 LOG="$OUT/robot.jsonl"; [ "$MODE" = gamepad ] && LOG="$OUT/pad"
 timeout 60 dbus-run-session -- kwin_wayland --virtual --xwayland --no-lockscreen --width 1400 --height 900 \
-  --exit-with-session "java -XX:ErrorFile=$OUT/crash.log -Duser.home=$HOME -Djava.util.prefs.userRoot=$HOME \
+  --exit-with-session "java -Duser.language=${SPEAK:-en} -XX:ErrorFile=$OUT/crash.log -Duser.home=$HOME -Djava.util.prefs.userRoot=$HOME \
   -cp $CLASSES:$AI app.sumopilot.desktop.DesktopCheck $MODE $OUT/shots $LOG" > "$OUT/result.txt" 2> "$OUT/errors.txt" || true
 if [ -e "$OUT/crash.log" ]; then sed -i "s/: OK$/: CRASHED, see crash.log/" "$OUT/result.txt"; fi

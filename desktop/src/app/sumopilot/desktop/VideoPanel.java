@@ -1,5 +1,7 @@
 package app.sumopilot.desktop;
 
+import static app.sumopilot.desktop.Text.t;
+
 import app.sumopilot.robot.BallTracker;
 import app.sumopilot.robot.BallTracker.Ball;
 
@@ -208,7 +210,7 @@ final class VideoPanel extends JPanel {
         super.paintComponent(g);
         Graphics2D g2 = Look.smooth(g.create());
         if (frame == null) {
-            centred(g2, "Warte auf das Kamerabild …", getHeight() / 2, false);
+            centred(g2, t("Waiting for the camera picture …"), getHeight() / 2, false);
         } else {
             BufferedImage p = frame.picture;
             double scale = scale(p);

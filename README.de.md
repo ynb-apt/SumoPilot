@@ -22,7 +22,8 @@ Rechts die Wohnung von oben mit der Karte des Roboters: Wände rot, freier Boden
 
 Der Parrot Jumping Sumo ist ein kleiner Roboter von 2014, der schnell fährt und bis zu 80 cm springt. Parrots App
 FreeFlight gibt es nicht mehr, deshalb verstauben viele dieser Roboter. SumoPilot spricht direkt ihre WLAN-Sprache
-und bringt ihnen Neues bei.
+und bringt ihnen Neues bei. Beide Apps
+sprechen Deutsch und Englisch.
 
 ## Funktionen
 
@@ -52,7 +53,7 @@ einschaltest.
 
 - **Klappt:** Verbinden, Fahren, Springen, Haus-WLAN (ein erster Versuch schlug fehl, der nächste klappte) und
   Patrouille.
-- **Bisher nur simuliert:** Ball verfolgen, eigene Töne, Augen, 5-GHz-Umschaltung, KI-Steuerung und alles Neue aus
+- **Bisher nur simuliert:** Ball verfolgen, eigene Töne, Augen, 5-GHz-Umschaltung, KI-Steuerung und alles Neue seit
   Version 2.0, auch die verbesserte Karte und Patrouille. Die erste Fassung der Karte war in einer echten Wohnung falsch.
 
 Hast du einen Jumping Sumo? Dann hilft [dein Bericht](https://github.com/ynb-apt/SumoPilot/issues/new/choose) sehr.
@@ -62,7 +63,7 @@ Hast du einen Jumping Sumo? Dann hilft [dein Bericht](https://github.com/ynb-apt
 Alles liegt unter [Releases](https://github.com/ynb-apt/SumoPilot/releases/latest).
 
 - **Android ab Version 10:** die `.apk` auf dem Handy öffnen und die Installation einmal erlauben.
-- **Debian, Ubuntu und Verwandte:** `sudo apt install ./sumopilot_2.0_amd64.deb`
+- **Debian, Ubuntu und Verwandte:** `sudo apt install ./sumopilot_2.1_amd64.deb`
 - **Andere Systeme mit Java ab 17:** `java -jar SumoPilot-Desktop.jar`. Windows und macOS sind nicht getestet.
 
 Läuft eine Firewall, muss der Roboter antworten dürfen: `sudo ufw allow 43210/udp`
@@ -76,8 +77,8 @@ drücken. Alles Weitere, auch Tasten und KI-Steuerung, steht in der [Anleitung](
 
 ## Mitmachen
 
-Man braucht keinen Roboter: `python3 simulator/sumo_simulator.py` spielt einen. Gesucht sind vor allem eine englische
-Oberfläche, Patrouille und Karte fürs Handy, Tests unter Windows und macOS und Berichte von echten Robotern.
+Man braucht keinen Roboter: `python3 simulator/sumo_simulator.py` spielt einen. Gesucht sind vor allem weitere
+[Sprachen](README.md#translate), Patrouille und Karte fürs Handy, Tests unter Windows und macOS und Berichte von echten Robotern.
 
 SumoPilot ist freie Software unter der [GPL-3.0](LICENSE), ein unabhängiges Projekt und nicht mit Parrot verbunden.
 Quellen und Dank stehen in der [englischen Fassung](README.md#thanks).

@@ -3,9 +3,11 @@ package app.sumopilot;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -58,6 +60,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 public final class MainActivity extends Activity {
@@ -95,6 +98,31 @@ public final class MainActivity extends Activity {
     private long tapeStart;
     private boolean taping, playing;
 
+    private static final String[] LANGUAGES = {"en", "de"};
+
+    /** The language chosen in the app; without a choice, that of the phone. */
+    @Override protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        String chosen = base.getSharedPreferences("MainActivity", MODE_PRIVATE) // as getPreferences(), too early for that
+                .getString("language", null);
+        if (chosen == null) return;
+        Configuration c = new Configuration();
+        c.setLocale(Locale.forLanguageTag(chosen));
+        applyOverrideConfiguration(c);
+    }
+
+    private void showLanguages(View anchor) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        String[] names = getResources().getStringArray(R.array.languages);
+        for (int i = 0; i < names.length; i++) popup.getMenu().add(0, i, i, names[i]);
+        popup.setOnMenuItemClickListener(item -> {
+            getPreferences(MODE_PRIVATE).edit().putString("language", LANGUAGES[item.getItemId()]).apply();
+            recreate();
+            return true;
+        });
+        popup.show();
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.main);
@@ -121,6 +149,7 @@ public final class MainActivity extends Activity {
         manual.setOnClickListener(v -> searchCurrentWifi());
         cancel.setOnClickListener(v -> disconnect(0));
         homeWifi.setOnClickListener(v -> showHomeWifi());
+        findViewById(R.id.language).setOnClickListener(this::showLanguages);
         findViewById(R.id.disconnect).setOnClickListener(v -> disconnect(0));
 
         joystick.setOnMove((x, y) -> {
@@ -463,6 +492,7 @@ public final class MainActivity extends Activity {
         search.setVisibility(busy ? View.GONE : View.VISIBLE);
         manual.setVisibility(busy ? View.GONE : View.VISIBLE);
         homeWifi.setVisibility(busy ? View.GONE : View.VISIBLE);
+        findViewById(R.id.language).setVisibility(busy ? View.INVISIBLE : View.VISIBLE);
         cancel.setVisibility(busy ? View.VISIBLE : View.GONE);
         if (busy) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

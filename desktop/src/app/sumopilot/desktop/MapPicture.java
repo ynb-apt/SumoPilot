@@ -1,5 +1,7 @@
 package app.sumopilot.desktop;
 
+import static app.sumopilot.desktop.Text.t;
+
 import app.sumopilot.robot.RoomMap;
 import app.sumopilot.robot.RoomMap.Pose;
 
@@ -15,7 +17,6 @@ import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 
 /** Draws the map, on the screen and as a file. */
 final class MapPicture {
@@ -124,10 +125,10 @@ final class MapPicture {
         draw(g, view, border, head, w - 2 * border, h, metre, PAPER);
         g.setColor(PAPER.text);
         g.setFont(Look.font(34, true));
-        g.drawString("Raumkarte", border, 58);
+        g.drawString(t("Map of the room"), border, 58);
         g.setFont(Look.font(18, false));
-        g.drawString(LocalDateTime.now().format(DateTimeFormatter.ofPattern("d. MMMM yyyy, HH:mm", Locale.GERMAN)) + " Uhr  ·  "
-                + area(map) + " freier Boden gesehen", border, 88);
+        g.drawString(LocalDateTime.now().format(DateTimeFormatter.ofPattern(t("d MMMM yyyy, HH:mm"), Text.LOCALE)) + "  ·  "
+                + t("{0} of free floor seen", area(map)), border, 88);
         int y = head + h + 40;
         g.setStroke(new BasicStroke(3));
         g.drawLine(border, y, border + (int) metre, y);
@@ -135,12 +136,12 @@ final class MapPicture {
         g.drawLine(border + (int) metre, y - 7, border + (int) metre, y + 7);
         g.drawString("1 m", (int) (border + metre + 14), y + 6);
         int x = (int) (border + metre + 80);
-        x = legend(g, x, y, new Color(PAPER.wall), "Wand, Möbel");
-        x = legend(g, x, y, new Color(PAPER.floor), "freier Boden");
-        x = legend(g, x, y, PAPER.path, "Fahrweg, Kreis = Start");
-        legend(g, x, y, PAPER.robot, "Roboter");
+        x = legend(g, x, y, new Color(PAPER.wall), t("wall, furniture"));
+        x = legend(g, x, y, new Color(PAPER.floor), t("free floor"));
+        x = legend(g, x, y, PAPER.path, t("path, circle = start"));
+        legend(g, x, y, PAPER.robot, t("robot"));
         g.setFont(Look.font(15, false));
-        g.drawString("Aus dem Kamerabild geschätzt. Maße können um 10 bis 20 % abweichen.", border, y + 50);
+        g.drawString(t("Estimated from the camera picture. Sizes may be off by 10 to 20 %."), border, y + 50);
         g.dispose();
         return out;
     }
@@ -153,5 +154,5 @@ final class MapPicture {
         return x + 26 + g.getFontMetrics().stringWidth(text) + 28;
     }
 
-    static String area(RoomMap map) { return String.format(Locale.GERMAN, "%.0f m²", map.area()); }
+    static String area(RoomMap map) { return Text.number("%.0f m²", map.area()); }
 }

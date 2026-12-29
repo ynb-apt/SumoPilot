@@ -62,7 +62,7 @@ Feder, B ist STOPP (Bezeichnungen wie beim Xbox-Gamepad).
 Debian, Ubuntu und Verwandte (bringt alles mit, erscheint im Startmenü unter „Spiele“):
 
 ```bash
-sudo apt install ./sumopilot_2.0_amd64.deb
+sudo apt install ./sumopilot_2.1_amd64.deb
 ```
 
 Überall sonst mit Java 17 oder neuer: `java -jar SumoPilot-Desktop.jar`.
@@ -346,6 +346,7 @@ simulator/lab/build.sh /tmp/lab
 | `VideoRecorder.java` | speichert das Kamerabild als MP4 |
 | `JoystickView.java`, `VideoView.java` | Fahrhebel, Kamerabild |
 | `desktop/…/Main.java` | Computer-App: Fenster, Verbindung, Tastatur (nutzt `robot/` mit) |
+| `desktop/…/Text.java`, `lang/` | Texte der Computer-App und ihre Übersetzungen (Handy: `res/values`, `res/values-de`) |
 | `desktop/…/Wifi.java` | wechselt mit dem Computer ins Roboter-WLAN und zurück |
 | `desktop/…/Gamepad.java`, `AviWriter.java` | Gamepad unter Linux, Videodatei |
 | `desktop/…/Mcp.java`, `AiControl.java`, `Json.java` | MCP-Server und das, was eine KI darf |

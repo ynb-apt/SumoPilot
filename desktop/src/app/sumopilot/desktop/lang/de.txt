@@ -1,0 +1,518 @@
+Slow
+= Langsam
+Medium
+= Mittel
+Fast
+= Schnell
+Mute
+= Stumm
+Quiet
+= Leise
+Loud
+= Laut
+Normal
+= Normal
+Robot
+= Roboter
+Insect
+= Insekt
+Monster
+= Monster
+Brightest (green and red)
+= Am hellsten (Grün und Rot)
+Dimmed
+= Gedimmt
+Off
+= Aus
+Red
+= Rot
+Blinking
+= Blinken
+Alternating
+= Wechselblinker
+Pulsing
+= Pulsieren
+Horn
+= Hupe
+Jump
+= Springen
+Load spring
+= Feder spannen
+Falling
+= Herunterfallen
+Turning
+= Drehen
+Battery low
+= Akku schwach
+Balancing
+= Balancieren
+Jumping
+= Springen
+Kicking
+= Kicken
+Spin
+= Drehen
+Tap
+= Klopfen
+Shake head
+= Kopfschütteln
+Metronome
+= Metronom
+Waves
+= Wellen
+Spin jump
+= Drehsprung
+Spin and stand up
+= Drehen und aufstellen
+Spiral
+= Spirale
+Slalom
+= Slalom
+Self-drive ▾
+= Selbst fahren ▾
+Draw a map of the room (K)
+= Karte vom Raum zeichnen (K)
+Improve the picture
+= Bild verbessern
+Figures (I)
+= Messwerte (I)
+The AI may drive
+= KI darf steuern
+Release spring
+= Feder entspannen
+Back
+= Zurück
+No camera picture yet
+= Noch kein Kamerabild da
+Looking for the robot …
+= Suche nach dem Roboter …
+Connecting to the robot …
+= Verbinde mit dem Roboter …
+AI control switched off
+= KI-Steuerung ausgeschaltet
+<b>STOP</b>, halts everything
+= <b>STOPP</b>, hält alles an
+high jump / long jump
+= hoch springen / weit springen
+Video
+= Video
+● Stop
+= ● Stopp
+Kick
+= Kicken
+High<br>jump
+= Hoch<br>springen
+Long<br>jump
+= Weit<br>springen
+The robot did not reach your home Wi-Fi. Wait until its eyes stay lit again (otherwise switch it off and on). Then “Home Wi-Fi” → “Error report” shows the reason.
+= Der Roboter ist nicht im Haus-WLAN angekommen. Warte, bis seine Augen wieder dauerhaft leuchten (sonst aus- und einschalten). Dann zeigt „Haus-WLAN“ → „Fehlerbericht“, woran es lag.
+3.&nbsp; Click “Connect”. The app takes care of the Wi-Fi. Until you disconnect, there is no internet over Wi-Fi.
+= 3.&nbsp; „Verbinden“ anklicken. Um das WLAN kümmert sich die App. Das Internet über WLAN ist solange weg und kommt beim Trennen zurück.
+3.&nbsp; Connect the computer to the Wi-Fi “JumpingSumo-…”, then click “Connect”.
+= 3.&nbsp; Den Computer mit dem WLAN „JumpingSumo-…“ verbinden, dann „Verbinden“ anklicken.
+1.&nbsp; Insert the battery and switch the robot on.
+= 1.&nbsp; Akku einsetzen und den Roboter einschalten.
+2.&nbsp; Wait until both eyes stay lit.
+= 2.&nbsp; Warten, bis beide Augen dauerhaft leuchten.
+The robot changes from its own Wi-Fi to your home Wi-Fi (WPA2). Switching it off and on undoes this.
+= Der Roboter wechselt aus seinem eigenen WLAN in dein Haus-WLAN (WPA2). Aus- und Einschalten macht das rückgängig.
+The robot has no password: anyone in the same Wi-Fi can control it and read the Wi-Fi key. The key is also sent unencrypted during setup.
+= Der Roboter hat keinen Passwortschutz: Jeder im selben WLAN kann ihn steuern und den WLAN-Schlüssel auslesen. Auch beim Einrichten wird der Schlüssel unverschlüsselt gefunkt.
+Connection stuttering
+= Verbindung stockt
+Connection weak
+= Verbindung schwach
+Connection fair
+= Verbindung mittel
+Connection good
+= Verbindung gut
+Signal {0}/6
+= Signal {0}/6
+Answer {0} ms
+= Antwort {0} ms
+{0} pictures/s
+= {0} Bilder/s
+{0} % lost
+= {0} % verloren
+App {0} ms
+= App {0} ms
+2.4 GHz, channel {0}
+= 2,4 GHz, Kanal {0}
+5 GHz, channel {0}
+= 5 GHz, Kanal {0}
+The robot is there, but its data does not arrive. Probably the firewall blocks it. It must allow UDP port {0}.
+= Der Roboter ist da, aber seine Daten kommen nicht an. Vermutlich blockiert sie die Firewall. Sie muss den UDP-Port {0} erlauben.
+With ufw, in a terminal:
+= Bei ufw im Terminal mit:
+Is the computer connected to the Wi-Fi “JumpingSumo-…”?
+= Ist der Computer mit dem WLAN „JumpingSumo-…“ verbunden?
+Recording ended early: {0}
+= Aufnahme abgebrochen: {0}
+Battery {0} %
+= Akku {0} %
+The robot is changing to your home Wi-Fi. This computer must be in the same network. At most {0} more seconds …
+= Der Roboter wechselt ins Haus-WLAN. Dieser Computer muss im selben Netz sein. Noch höchstens {0} Sekunden …
+The robot cannot be changed right now. Please switch it off and on and try again.
+= Der Roboter lässt sich gerade nicht umstellen. Bitte aus- und einschalten und noch einmal versuchen.
+AI control does not work: {0}
+= Die KI-Steuerung geht nicht: {0}
+5 GHz: less interference
+= 5 GHz: weniger Störungen
+2.4 GHz: more range
+= 2,4 GHz: mehr Reichweite
+Normal (green)
+= Normal (Grün)
+Eyes: {0}. While driving they shine as usual.
+= Augen: {0}. Beim Fahren leuchten sie normal.
+Choose a sound for “{0}”
+= Ton für „{0}“ auswählen
+The new sound for “{0}” is on the robot
+= Neuer Ton für „{0}“ ist auf dem Roboter
+position only estimated
+= Standort nur geschätzt
+Map saved in {0}
+= Karte gespeichert in {0}
+Photo saved in {0}
+= Foto gespeichert in {0}
+Video saved in {0}
+= Video gespeichert in {0}
+The map could not be saved: {0}
+= Karte konnte nicht gespeichert werden: {0}
+The photo could not be saved: {0}
+= Foto konnte nicht gespeichert werden: {0}
+The video could not be saved: {0}
+= Video konnte nicht gespeichert werden: {0}
+{0} connected. Menu button or A: connect to the robot
+= {0} verbunden. Menü-Taste oder A: Roboter verbinden
+{0} connected
+= {0} verbunden
+Speed: {0}
+= Tempo: {0}
+No Jumping Sumo answers in this network.
+= In diesem Netz antwortet kein Jumping Sumo.
+Connection lost. Is the robot too far away or its battery empty?
+= Verbindung verloren. Ist der Roboter zu weit weg oder der Akku leer?
+Battery low: the robot will not jump again until it is charged.
+= Akku schwach: Der Roboter springt erst wieder, wenn er geladen ist.
+Connect
+= Verbinden
+Drive all over the house: set up home Wi-Fi
+= Im ganzen Haus fahren: Haus-WLAN einrichten
+Cancel
+= Abbrechen
+Control for the Parrot Jumping Sumo
+= Steuerung für den Parrot Jumping Sumo
+Home Wi-Fi
+= Haus-WLAN
+Wi-Fi name
+= WLAN-Name
+Wi-Fi password
+= WLAN-Passwort
+Join
+= Einwählen
+Get the error report from the robot
+= Fehlerbericht vom Roboter holen
+Error report
+= Fehlerbericht
+Copy
+= Kopieren
+The robot will not drive faster than this
+= So schnell fährt der Roboter höchstens
+Posture
+= Haltung
+Tricks
+= Tricks
+More
+= Mehr
+Patrol, map of the room, follow a ball or repeat a drive
+= Patrouille, Karte vom Raum, Ball verfolgen oder eine Fahrt wiederholen
+Photo
+= Foto
+Saves the camera picture
+= Speichert das Kamerabild
+Records the camera picture
+= Nimmt das Kamerabild auf
+Sound, picture, Wi-Fi, full screen and help
+= Ton, Bild, WLAN, Vollbild und Hilfe
+Disconnect
+= Trennen
+Ends the connection
+= Beendet die Verbindung
+Balancing, jumping or kicking
+= Balancieren, Springen oder Kicken
+Built-in tricks
+= Eingebaute Kunststücke
+Loads the jumping spring in advance, so that the jump starts at once
+= Spannt die Sprungfeder schon vor, dann geht der Sprung sofort los
+W A S D or arrow keys
+= W A S D oder Pfeiltasten
+STOP
+= STOPP
+Space bar
+= Leertaste
+W A S D, arrow keys
+= W A S D, Pfeiltasten
+drive and steer, also with mouse or gamepad
+= fahren und lenken, auch mit Maus oder Gamepad
+slow, medium, fast
+= langsam, mittel, schnell
+90° left / 90° right / turn around
+= 90° links / 90° rechts / umdrehen
+posture / tricks / horn
+= Haltung / Tricks / hupen
+patrol / follow a ball
+= Patrouille / Ball verfolgen
+draw a map of the room
+= Karte vom Raum zeichnen
+photo / start and end a video
+= Foto / Video starten und beenden
+full screen on / off
+= Vollbild an / aus
+figures about picture and connection
+= Messwerte zu Bild und Verbindung
+this help
+= diese Hilfe
+Left stick
+= Linker Stick
+drive and steer
+= fahren und lenken
+throttle / reverse
+= Gas / rückwärts
+Right stick
+= Rechter Stick
+steer, pressed: turn around
+= lenken, gedrückt: umdrehen
+load or release the spring
+= Feder spannen oder entspannen
+90° left / 90° right
+= 90° links / 90° rechts
+Menu (☰)
+= Menü (☰)
+start and end the patrol
+= Patrouille starten und beenden
+D-pad up / down
+= Kreuz oben / unten
+faster / slower
+= schneller / langsamer
+D-pad left / right
+= Kreuz links / rechts
+map / photo
+= Karte / Foto
+Left stick pressed
+= Linker Stick gedrückt
+horn
+= hupen
+How to drive
+= So steuerst du
+Clicking into another window stops the robot.
+= Ein Klick in ein anderes Fenster hält den Roboter an.
+Let’s go
+= Los geht’s
+The picture is stuttering. “More” → “Wi-Fi band” → “5 GHz” may help
+= Das Bild stockt. Vielleicht hilft „Mehr“ → „WLAN-Band“ → „5 GHz“
+The robot is changing the Wi-Fi band. The app will reconnect in a moment.
+= Der Roboter wechselt das WLAN-Band. Die App verbindet sich gleich neu.
+Connection lost. The app is reconnecting …
+= Verbindung verloren. Die App verbindet sich neu …
+Battery –
+= Akku –
+Connection …
+= Verbindung …
+Connected again
+= Wieder verbunden
+Which robot?
+= Welcher Roboter?
+The robot is already connected to another device.
+= Der Roboter ist schon mit einem anderen Gerät verbunden.
+This robot does not know the light program
+= Dieser Roboter kennt das Lichtprogramm nicht
+The robot is stuck
+= Der Roboter steckt fest
+The battery is almost empty
+= Akku ist fast leer
+The battery is empty, the robot is about to switch off
+= Akku ist leer, der Roboter schaltet gleich ab
+The jump motor is blocked
+= Der Sprungmotor ist blockiert
+The jump motor is too hot. Let it cool down for a moment.
+= Der Sprungmotor ist zu heiß. Kurz abkühlen lassen.
+Password is saved, you can leave this empty
+= Passwort ist gespeichert, Feld kann leer bleiben
+The Wi-Fi name must have 1 to 32 characters
+= Der WLAN-Name muss 1 bis 32 Zeichen haben
+The password must have 8 to 63 characters
+= Das Passwort muss 8 bis 63 Zeichen haben
+This version of the robot cannot join a home Wi-Fi.
+= Diese Roboter-Version kann nicht ins Haus-WLAN.
+Changes to the jumping posture, then jumps
+= Geht in Sprunghaltung und springt dann
+The AI may drive now. STOP locks it out again.
+= Die KI darf jetzt steuern. STOPP schaltet sie wieder ab.
+The AI may drive, but without obstacle detection
+= Die KI darf steuern, aber ohne Hinderniserkennung
+Horn (N)
+= Hupen (N)
+Volume
+= Lautstärke
+Voice
+= Stimme
+AI control
+= KI-Steuerung
+Copy the setup command (Claude Code)
+= Befehl zum Einrichten kopieren (Claude Code)
+Copied. Paste it into a terminal, once is enough.
+= Kopiert. Im Terminal einfügen, einmal genügt.
+Picture: sharper, calmer, brighter in dark rooms
+= Bild: schärfer, ruhiger, in dunklen Räumen heller
+Picture: just as the robot sends it
+= Bild: so, wie es der Roboter schickt
+Wi-Fi band
+= WLAN-Band
+Full screen (F11)
+= Vollbild (F11)
+Help (F1)
+= Hilfe (F1)
+Eyes
+= Augen
+The eyes cannot be changed right now
+= Die Augen lassen sich gerade nicht umstellen
+Own sounds
+= Eigene Töne
+Restore all original sounds
+= Alle Originaltöne zurück
+All sounds are as they were when new
+= Alle Töne sind wieder wie ab Werk
+The sounds could not be restored
+= Die Töne ließen sich nicht zurücksetzen
+The sound did not reach the robot
+= Der Ton kam nicht auf dem Roboter an
+This file cannot be read. WAV always works, MP3 and others only with ffmpeg.
+= Diese Datei kann ich nicht lesen. WAV geht immer, MP3 und andere nur mit ffmpeg.
+There is nothing to hear in this file
+= In dieser Datei ist nichts zu hören
+One moment …
+= Einen Moment …
+Patrol: drive around and avoid obstacles (U)
+= Patrouille: umherfahren und ausweichen (U)
+Follow a ball (B)
+= Ball verfolgen (B)
+Record a drive
+= Fahrt aufnehmen
+Repeat the recorded drive
+= Aufgenommene Fahrt wiederholen
+■ End recording
+= ■ Aufnahme beenden
+■ End
+= ■ Beenden
+Click on the ball in the picture
+= Klicke im Bild auf den Ball
+Not enough colour. Take something bright.
+= Zu wenig Farbe. Nimm etwas kräftig Buntes.
+There is too much of this colour in the picture. Take something that stands out.
+= Die Farbe kommt im Bild zu oft vor. Nimm etwas, das sich abhebt.
+The ball was not found again
+= Ball nicht mehr gefunden
+Following the ball. STOP or steering ends it
+= Folgt dem Ball. STOPP oder Lenken bricht ab
+The ball is near, the robot is waiting
+= Ball ist nah, der Roboter wartet
+The ball is out of sight, the robot is waiting
+= Ball nicht zu sehen, der Roboter wartet
+No camera picture, the robot is waiting
+= Kein Kamerabild, der Roboter wartet
+The patrol is starting …
+= Die Patrouille startet …
+The patrol does not work on this computer
+= Die Patrouille läuft auf diesem Computer nicht
+Too dark, the robot is waiting
+= Zu dunkel, der Roboter wartet
+No free way found, the patrol has ended
+= Kein freier Weg gefunden, die Patrouille ist beendet
+Patrol: looking for a free way
+= Patrouille: sucht einen freien Weg
+Patrol: backing up a little
+= Patrouille: fährt ein Stück zurück
+Patrol: the way is free. STOP or steering ends it
+= Patrouille: freie Fahrt. STOPP oder Lenken bricht ab
+Map
+= Karte
+Save
+= Speichern
+Saves the map as a picture
+= Speichert die Karte als Bild
+New
+= Neu
+Begins a new map
+= Fängt eine neue Karte an
+Close
+= Zu
+Stops drawing, the map is kept
+= Hört auf zu zeichnen, die Karte bleibt erhalten
+The map is starting …
+= Die Karte startet …
+The map does not work on this computer
+= Die Karte läuft auf diesem Computer nicht
+Map: drive off and it will appear
+= Karte: fahr los, dann entsteht sie
+There is no map yet
+= Noch keine Karte da
+Recording: drive off!
+= Aufnahme läuft: Fahr los!
+Drive recorded. Repeat it under “Self-drive”
+= Fahrt aufgenommen. Wiederholen unter „Selbst fahren“
+Repeating the drive. STOP or steering ends it
+= Fahrt läuft. STOPP oder Lenken bricht ab
+Gamepad disconnected
+= Gamepad getrennt
+Language: English
+= Sprache: Deutsch
+Please close the app and open it again to change the language.
+= Bitte die App schließen und wieder öffnen, um die Sprache zu wechseln.
+Map of the room
+= Raumkarte
+wall, furniture
+= Wand, Möbel
+free floor
+= freier Boden
+path, circle = start
+= Fahrweg, Kreis = Start
+robot
+= Roboter
+Estimated from the camera picture. Sizes may be off by 10 to 20 %.
+= Aus dem Kamerabild geschätzt. Maße können um 10 bis 20 % abweichen.
+d MMMM yyyy, HH:mm
+= d. MMMM yyyy, HH:mm 'Uhr'
+{0} of free floor seen
+= {0} freier Boden gesehen
+Waiting for the camera picture …
+= Warte auf das Kamerabild …
+Please switch Wi-Fi on first.
+= Bitte zuerst das WLAN einschalten.
+This computer has no Wi-Fi.
+= Dieser Computer hat kein WLAN.
+No robot chosen.
+= Kein Roboter ausgewählt.
+No robot found. Is it switched on and nearby?
+= Kein Roboter gefunden. Ist er eingeschaltet und in der Nähe?
+NetworkManager (nmcli) is missing.
+= NetworkManager (nmcli) fehlt.
+Cancelled.
+= Abgebrochen.
+The Wi-Fi could not be changed: {0}
+= Das WLAN ließ sich nicht wechseln: {0}
+AI: drives backward for {0} seconds
+= KI: fährt {0} Sekunden zurück
+AI: drives forward for {0} seconds
+= KI: fährt {0} Sekunden vorwärts
+AI: turns by {0}°
+= KI: dreht sich um {0}°
+AI: jumps
+= KI: springt
+AI: changes the posture
+= KI: wechselt die Haltung
+AI: does a trick
+= KI: macht einen Trick
+AI: honks
+= KI: hupt
+AI: changes the eyes
+= KI: stellt die Augen um

@@ -1,5 +1,7 @@
 package app.sumopilot.desktop;
 
+import static app.sumopilot.desktop.Text.t;
+
 import app.sumopilot.robot.BallFollower;
 import app.sumopilot.robot.BallTracker;
 import app.sumopilot.robot.Finder;
@@ -74,21 +76,21 @@ public final class Main {
     int homeTimeoutMs = 100_000;
     private static final int RECONNECT_MS = 45_000;
     private static final int[] SPEED_LIMIT = {35, 65, 100}, TURN_LIMIT = {30, 45, 70}, VOLUME = {0, 30, 60, 100};
-    private static final String[] SPEEDS = {"Langsam", "Mittel", "Schnell"},
-            VOLUMES = {"Stumm", "Leise", "Mittel", "Laut"},
+    private static final String[] SPEEDS = {t("Slow"), t("Medium"), t("Fast")},
+            VOLUMES = {t("Mute"), t("Quiet"), t("Medium"), t("Loud")},
             // The order of these matches the numbers of the robot.
-            VOICES = {"Normal", "Roboter", "Insekt", "Monster"},
+            VOICES = {t("Normal"), t("Robot"), t("Insect"), t("Monster")},
             // In the order of Lights and Sounds.
-            LIGHTS = {"Am hellsten (Grün und Rot)", "Gedimmt", "Aus", "Rot", "Blinken", "Wechselblinker", "Pulsieren"},
-            SOUNDS = {"Hupe", "Springen", "Feder spannen", "Herunterfallen", "Drehen", "Akku schwach"},
-            POSTURES = {"Balancieren", "Springen", "Kicken"},
-            TRICKS = {"Drehen", "Klopfen", "Kopfschütteln", "Metronom", "Wellen", "Drehsprung",
-                    "Drehen und aufstellen", "Spirale", "Slalom"};
-    private static final String UNREACHABLE = "In diesem Netz antwortet kein Jumping Sumo.",
-            LOST = "Verbindung verloren. Ist der Roboter zu weit weg oder der Akku leer?",
-            HOME_FAILED = "Der Roboter ist nicht im Haus-WLAN angekommen. Warte, bis seine Augen wieder dauerhaft leuchten "
-                    + "(sonst aus- und einschalten). Dann zeigt „Haus-WLAN“ → „Fehlerbericht“, woran es lag.",
-            LOW_BATTERY = "Akku schwach: Der Roboter springt erst wieder, wenn er geladen ist.";
+            LIGHTS = {t("Brightest (green and red)"), t("Dimmed"), t("Off"), t("Red"), t("Blinking"), t("Alternating"), t("Pulsing")},
+            SOUNDS = {t("Horn"), t("Jump"), t("Load spring"), t("Falling"), t("Turning"), t("Battery low")},
+            POSTURES = {t("Balancing"), t("Jumping"), t("Kicking")},
+            TRICKS = {t("Spin"), t("Tap"), t("Shake head"), t("Metronome"), t("Waves"), t("Spin jump"),
+                    t("Spin and stand up"), t("Spiral"), t("Slalom")};
+    private static final String UNREACHABLE = t("No Jumping Sumo answers in this network."),
+            LOST = t("Connection lost. Is the robot too far away or its battery empty?"),
+            HOME_FAILED = t("The robot did not reach your home Wi-Fi. Wait until its eyes stay lit again "
+                    + "(otherwise switch it off and on). Then “Home Wi-Fi” → “Error report” shows the reason."),
+            LOW_BATTERY = t("Battery low: the robot will not jump again until it is charged.");
 
     final JFrame frame = new JFrame("SumoPilot");
     private final CardLayout cards = new CardLayout();
@@ -117,7 +119,7 @@ public final class Main {
     private Runnable again; // finds and connects to the same robot once more
     private long reconnectUntil; // 0 unless a lost connection is being restored
     private boolean rejoin; // the robot's Wi-Fi is known to be gone, so look for it at once
-    private int signal = -1, band = -1, channel;
+    private int signal = -1, band = -1, channel, charge = -1, stance = -1; // -1: unknown
 
     private int speedLevel;
     private double stickX, stickY;
@@ -231,12 +233,14 @@ public final class Main {
         showStart(null, false);
     }
 
+    private void rememberSize() {
+        if (frame.getGraphicsConfiguration().getDevice().getFullScreenWindow() == frame || frame.getExtendedState() != JFrame.NORMAL) return;
+        saved.putInt("width", frame.getWidth());
+        saved.putInt("height", frame.getHeight());
+    }
+
     private void quit() {
-        if (frame.getGraphicsConfiguration().getDevice().getFullScreenWindow() != frame
-                && frame.getExtendedState() == JFrame.NORMAL) {
-            saved.putInt("width", frame.getWidth());
-            saved.putInt("height", frame.getHeight());
-        }
+        rememberSize();
         frame.setVisible(false);
         disconnect(null);
         // Lets the client send its last "stop" before the Wi-Fi goes away.
@@ -256,25 +260,62 @@ public final class Main {
 
     private final JLabel status = Look.label("", 15, Look.CIRCUIT);
     private final JLabel padStatus = Look.label("", 14, Look.DIM);
-    private final JComponent search = Look.primary("Verbinden", null, e -> search());
-    private final JComponent homeWifi = Look.control("Im ganzen Haus fahren: Haus-WLAN einrichten", null, e -> showHome());
-    private final JComponent cancel = Look.control("Abbrechen", null, e -> disconnect(null));
+    private final JComponent search = Look.primary(t("Connect"), null, e -> search());
+    private final JComponent homeWifi = Look.control(t("Drive all over the house: set up home Wi-Fi"), null, e -> showHome());
+    private final Look.Button language = Look.control(t("Language: English"), null, e -> showLanguages());
+    private final JComponent cancel = Look.control(t("Cancel"), null, e -> disconnect(null));
 
     private JPanel startPage() {
         String third = canSwitch
-                ? "3.&nbsp; „Verbinden“ anklicken. Um das WLAN kümmert sich die App. Das Internet über WLAN ist "
-                        + "solange weg und kommt beim Trennen zurück."
-                : "3.&nbsp; Den Computer mit dem WLAN „JumpingSumo-…“ verbinden, dann „Verbinden“ anklicken.";
+                ? t("3.&nbsp; Click “Connect”. The app takes care of the Wi-Fi. Until you disconnect, there is no "
+                        + "internet over Wi-Fi.")
+                : t("3.&nbsp; Connect the computer to the Wi-Fi “JumpingSumo-…”, then click “Connect”.");
         JPanel column = column(
                 Look.label("SumoPilot", 34, Look.SHELL),
-                Look.label("Steuerung für den Parrot Jumping Sumo", 16, Look.DIM), gap(18),
-                Look.label(html("1.&nbsp; Akku einsetzen und den Roboter einschalten.<br><br>"
-                        + "2.&nbsp; Warten, bis beide Augen dauerhaft leuchten.<br><br>" + third), 15, Look.SHELL), gap(14),
+                Look.label(t("Control for the Parrot Jumping Sumo"), 16, Look.DIM), gap(18),
+                Look.label(html(t("1.&nbsp; Insert the battery and switch the robot on.") + "<br><br>"
+                        + t("2.&nbsp; Wait until both eyes stay lit.") + "<br><br>" + third), 15, Look.SHELL), gap(14),
                 padStatus, status, gap(14), search, gap(8), homeWifi, cancel);
         JPanel page = page();
-        page.add(Look.robotPicture(170), at(0, 48));
+        JPanel left = clear(new BorderLayout(0, 24)), below = clear(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        below.add(language);
+        left.add(Look.robotPicture(170), BorderLayout.CENTER);
+        left.add(below, BorderLayout.SOUTH);
+        page.add(left, at(0, 48));
         page.add(column, at(1, 0));
         return page;
+    }
+
+    private void showLanguages() {
+        JPopupMenu menu = new JPopupMenu();
+        for (String[] l : Text.LANGUAGES)
+            menu.add(item((l[0].equals(Text.LANGUAGE) ? "✓ " : "") + l[1], () -> speak(l[0])));
+        popUp(menu, language);
+    }
+
+    /** Every text is read when the app starts, so it starts anew. */
+    private void speak(String code) {
+        if (code.equals(Text.LANGUAGE)) return;
+        saved.put("language", code);
+        rememberSize();
+        try {
+            saved.flush();
+            List<String> command = new ArrayList<>(ownCommand());
+            if (simulator != null) command.addAll(List.of("--host", simulator));
+            new ProcessBuilder(command).inheritIO().start();
+            quit();
+        } catch (IOException | java.util.prefs.BackingStoreException e) {
+            showStart(t("Please close the app and open it again to change the language."), false);
+        }
+    }
+
+    /** What starts this app. */
+    private static List<String> ownCommand() {
+        String own = ProcessHandle.current().info().command().orElse("java");
+        if (!own.endsWith("java") && !own.endsWith("java.exe")) return List.of(own);
+        String classes = System.getProperty("java.class.path");
+        return classes.endsWith(".jar") && !classes.contains(File.pathSeparator) ? List.of(own, "-jar", new File(classes).getAbsolutePath())
+                : List.of(own, "-cp", classes, Main.class.getName());
     }
 
     private final JTextField homeName = field(new JTextField());
@@ -285,16 +326,15 @@ public final class Main {
     private JPanel homePage() {
         JPanel page = page();
         page.add(column(
-                Look.label("Haus-WLAN", 26, Look.SHELL), gap(12),
-                Look.label(html("Der Roboter wechselt aus seinem eigenen WLAN in dein Haus-WLAN (WPA2). "
-                        + "Aus- und Einschalten macht das rückgängig.<br><br>Der Roboter hat keinen Passwortschutz: "
-                        + "Jeder im selben WLAN kann ihn steuern und den WLAN-Schlüssel auslesen. Auch beim "
-                        + "Einrichten wird der Schlüssel unverschlüsselt gefunkt."), 14, Look.SHELL), gap(16),
-                Look.label("WLAN-Name", 14, Look.DIM), gap(4), homeName, gap(10),
-                Look.label("WLAN-Passwort", 14, Look.DIM), gap(4), homePassword, gap(4), homeHint, homeError, gap(8),
-                Look.primary("Einwählen", null, e -> submitHome()), gap(8),
-                Look.control("Fehlerbericht vom Roboter holen", null, e -> fetchReport()), gap(8),
-                Look.control("Zurück", null, e -> showStart(null, false))), at(0, 0));
+                Look.label(t("Home Wi-Fi"), 26, Look.SHELL), gap(12),
+                Look.label(html(t("The robot changes from its own Wi-Fi to your home Wi-Fi (WPA2). Switching it off and on "
+                        + "undoes this.") + "<br><br>" + t("The robot has no password: anyone in the same Wi-Fi can control it and "
+                        + "read the Wi-Fi key. The key is also sent unencrypted during setup.")), 14, Look.SHELL), gap(16),
+                Look.label(t("Wi-Fi name"), 14, Look.DIM), gap(4), homeName, gap(10),
+                Look.label(t("Wi-Fi password"), 14, Look.DIM), gap(4), homePassword, gap(4), homeHint, homeError, gap(8),
+                Look.primary(t("Join"), null, e -> submitHome()), gap(8),
+                Look.control(t("Get the error report from the robot"), null, e -> fetchReport()), gap(8),
+                Look.control(t("Back"), null, e -> showStart(null, false))), at(0, 0));
         homePassword.addActionListener(e -> submitHome());
         return page;
     }
@@ -309,12 +349,12 @@ public final class Main {
         JPanel page = new JPanel(new BorderLayout(0, 12));
         page.setBackground(Look.INK);
         page.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        page.add(Look.label("Fehlerbericht", 26, Look.SHELL), BorderLayout.NORTH);
+        page.add(Look.label(t("Error report"), 26, Look.SHELL), BorderLayout.NORTH);
         page.add(new JScrollPane(report), BorderLayout.CENTER);
         JPanel buttons = clear(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        buttons.add(Look.primary("Kopieren", null, e -> Toolkit.getDefaultToolkit().getSystemClipboard()
+        buttons.add(Look.primary(t("Copy"), null, e -> Toolkit.getDefaultToolkit().getSystemClipboard()
                 .setContents(new StringSelection(report.getText()), null)));
-        buttons.add(Look.control("Zurück", null, e -> showStart(null, false)));
+        buttons.add(Look.control(t("Back"), null, e -> showStart(null, false)));
         page.add(buttons, BorderLayout.SOUTH);
         return page;
     }
@@ -322,16 +362,16 @@ public final class Main {
     private final JLabel battery = Look.label("", 14, Look.SHELL), link = Look.label("", 14, Look.SHELL),
             postureText = Look.label("", 14, Look.SHELL);
     private final Look.Button[] speeds = new Look.Button[SPEEDS.length];
-    private final Look.Button auto = Look.control("Selbst fahren ▾", null, e -> autoButton());
+    private final Look.Button auto = Look.control(t("Self-drive ▾"), null, e -> autoButton());
     private final JLabel numberText = Look.label(" ", 13, Look.SHELL);
     private final JPanel numbers = Look.plate(new FlowLayout(FlowLayout.LEFT, 12, 5));
     private final Timer health = new Timer(500, e -> showHealth());
-    private final Look.Button record = Look.control("Video", "V", e -> toggleRecording());
+    private final Look.Button record = Look.control(t("Video"), "V", e -> toggleRecording());
     private final Look.Button spring = Look.control("", "F", e -> perform(this::toggleSpring));
     private final Look.Button longJump = Look.primary("", "J", e -> perform(c -> jump(c, SumoClient.JUMP_LONG)));
-    private final Look.Button posture = Look.control("Haltung", "G", e -> showPostures());
-    private final Look.Button tricks = Look.control("Tricks", "T", e -> showTricks());
-    private final Look.Button more = Look.control("Mehr", "M", e -> showMore());
+    private final Look.Button posture = Look.control(t("Posture"), "G", e -> showPostures());
+    private final Look.Button tricks = Look.control(t("Tricks"), "T", e -> showTricks());
+    private final Look.Button more = Look.control(t("More"), "M", e -> showMore());
 
     private JPanel drivePage() {
         JPanel left = Look.plate(new FlowLayout(FlowLayout.LEFT, 14, 11)), right = clear(new FlowLayout(FlowLayout.RIGHT, 8, 0));
@@ -340,13 +380,13 @@ public final class Main {
         for (int i = 0; i < SPEEDS.length; i++) {
             int level = i;
             tempo.add(speeds[i] = tip(tight(Look.control(SPEEDS[i], String.valueOf(i + 1), e -> setSpeedLevel(level))),
-                    "So schnell fährt der Roboter höchstens"));
+                    t("The robot will not drive faster than this")));
         }
         tempo.setPreferredSize(new Dimension(234, 42));
-        for (JComponent c : new JComponent[] {tempo, tip(auto, "Patrouille, Karte vom Raum, Ball verfolgen oder eine Fahrt wiederholen"),
-                tip(Look.control("Foto", "P", e -> savePhoto()), "Speichert das Kamerabild"),
-                tip(record, "Nimmt das Kamerabild auf"), tip(more, "Ton, Bild, WLAN, Vollbild und Hilfe"),
-                tip(Look.control("Trennen", null, e -> disconnect(null)), "Beendet die Verbindung")}) right.add(c);
+        for (JComponent c : new JComponent[] {tempo, tip(auto, t("Patrol, map of the room, follow a ball or repeat a drive")),
+                tip(Look.control(t("Photo"), "P", e -> savePhoto()), t("Saves the camera picture")),
+                tip(record, t("Records the camera picture")), tip(more, t("Sound, picture, Wi-Fi, full screen and help")),
+                tip(Look.control(t("Disconnect"), null, e -> disconnect(null)), t("Ends the connection"))}) right.add(c);
         JPanel top = clear(new BorderLayout());
         top.add(left, BorderLayout.WEST);
         top.add(right, BorderLayout.EAST);
@@ -357,13 +397,13 @@ public final class Main {
 
         JPanel choices = clear(new GridLayout(1, 0, 8, 0)), turns = clear(new GridLayout(1, 0, 8, 0)),
                 jumps = clear(new GridLayout(1, 0, 8, 0));
-        choices.add(tip(posture, "Balancieren, Springen oder Kicken"));
-        choices.add(tip(tricks, "Eingebaute Kunststücke"));
+        choices.add(tip(posture, t("Balancing, jumping or kicking")));
+        choices.add(tip(tricks, t("Built-in tricks")));
         turns.add(tight(Look.control("↶ 90°", "Q", e -> turnBy(-90))));
         turns.add(tight(Look.control("180°", "R", e -> turnBy(180))));
         turns.add(tight(Look.control("90° ↷", "E", e -> turnBy(90))));
         jumps.add(tight(longJump));
-        jumps.add(tight(Look.primary(jumpText("Hoch"), "H", e -> perform(c -> jump(c, SumoClient.JUMP_HIGH)))));
+        jumps.add(tight(Look.primary(jumpText("High"), "H", e -> perform(c -> jump(c, SumoClient.JUMP_HIGH)))));
         JPanel actions = clear(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
@@ -371,7 +411,7 @@ public final class Main {
         c.fill = GridBagConstraints.BOTH;
         c.insets.top = 8;
         int row = 0;
-        tip(spring, "Spannt die Sprungfeder schon vor, dann geht der Sprung sofort los");
+        tip(spring, t("Loads the jumping spring in advance, so that the jump starts at once"));
         for (JComponent part : new JComponent[] {choices, turns, spring, jumps}) {
             part.setPreferredSize(new Dimension(256, part == jumps ? 76 : 42));
             c.gridy = row++;
@@ -380,12 +420,12 @@ public final class Main {
 
         JPanel stick = clear(new BorderLayout(0, 6));
         stick.add(joystick, BorderLayout.CENTER);
-        stick.add(hint("W A S D oder Pfeiltasten"), BorderLayout.SOUTH);
-        Look.Button stop = new Look.Button("STOPP", null, Look.STOP, Color.WHITE, 18, e -> userStop());
+        stick.add(hint(t("W A S D or arrow keys")), BorderLayout.SOUTH);
+        Look.Button stop = new Look.Button(t("STOP"), null, Look.STOP, Color.WHITE, 18, e -> userStop());
         stop.setPreferredSize(new Dimension(150, 58));
         JPanel stopBox = clear(new BorderLayout(0, 6)), middle = clear(new GridBagLayout());
         stopBox.add(stop, BorderLayout.CENTER);
-        stopBox.add(hint("Leertaste"), BorderLayout.SOUTH);
+        stopBox.add(hint(t("Space bar")), BorderLayout.SOUTH);
         GridBagConstraints down = new GridBagConstraints();
         down.weighty = 1;
         down.anchor = GridBagConstraints.SOUTH;
@@ -436,19 +476,19 @@ public final class Main {
     }
 
     private JPanel helpPage() {
-        String[][] keys = {{"W A S D, Pfeiltasten", "fahren und lenken, auch mit Maus oder Gamepad"},
-                {"Leertaste", "<b>STOPP</b>, hält alles an"}, {"1 &nbsp;2 &nbsp;3", "langsam, mittel, schnell"},
-                {"H / J", "hoch springen / weit springen"}, {"Q / E / R", "90° links / 90° rechts / umdrehen"},
-                {"G / T / N", "Haltung / Tricks / hupen"}, {"U / B", "Patrouille / Ball verfolgen"},
-                {"K", "Karte vom Raum zeichnen"},
-                {"P / V", "Foto / Video starten und beenden"}, {"F11 / Esc", "Vollbild an / aus"},
-                {"I", "Messwerte zu Bild und Verbindung"}, {"F1", "diese Hilfe"}};
-        String[][] pad = {{"<b>Gamepad</b>", ""}, {"Linker Stick", "fahren und lenken"}, {"RT / LT", "Gas / rückwärts"},
-                {"Rechter Stick", "lenken, gedrückt: umdrehen"}, {"B", "<b>STOPP</b>, hält alles an"},
-                {"A / X", "hoch springen / weit springen"}, {"Y", "Feder spannen oder entspannen"},
-                {"LB / RB", "90° links / 90° rechts"}, {"Menü (☰)", "Patrouille starten und beenden"},
-                {"Kreuz oben / unten", "schneller / langsamer"}, {"Kreuz links / rechts", "Karte / Foto"},
-                {"Linker Stick gedrückt", "hupen"}};
+        String[][] keys = {{t("W A S D, arrow keys"), t("drive and steer, also with mouse or gamepad")},
+                {t("Space bar"), t("<b>STOP</b>, halts everything")}, {"1 &nbsp;2 &nbsp;3", t("slow, medium, fast")},
+                {"H / J", t("high jump / long jump")}, {"Q / E / R", t("90° left / 90° right / turn around")},
+                {"G / T / N", t("posture / tricks / horn")}, {"U / B", t("patrol / follow a ball")},
+                {"K", t("draw a map of the room")},
+                {"P / V", t("photo / start and end a video")}, {"F11 / Esc", t("full screen on / off")},
+                {"I", t("figures about picture and connection")}, {"F1", t("this help")}};
+        String[][] pad = {{"<b>Gamepad</b>", ""}, {t("Left stick"), t("drive and steer")}, {"RT / LT", t("throttle / reverse")},
+                {t("Right stick"), t("steer, pressed: turn around")}, {"B", t("<b>STOP</b>, halts everything")},
+                {"A / X", t("high jump / long jump")}, {"Y", t("load or release the spring")},
+                {"LB / RB", t("90° left / 90° right")}, {t("Menu (☰)"), t("start and end the patrol")},
+                {t("D-pad up / down"), t("faster / slower")}, {t("D-pad left / right"), t("map / photo")},
+                {t("Left stick pressed"), t("horn")}};
         String left = table(keys);
         withPad = "<html><table cellpadding=0><tr valign=top><td>" + left + "</td><td width=30></td><td>" + table(pad) + "</td></tr></table></html>";
         withoutPad = "<html>" + left + "</html>";
@@ -460,10 +500,10 @@ public final class Main {
             }
         };
         shade.setOpaque(false);
-        shade.add(column(Look.label("So steuerst du", 26, Look.SHELL), gap(8),
+        shade.add(column(Look.label(t("How to drive"), 26, Look.SHELL), gap(8),
                 keyHelp, gap(8),
-                Look.label(html("Ein Klick in ein anderes Fenster hält den Roboter an."), 14, Look.DIM), gap(14),
-                Look.primary("Los geht’s", null, e -> closeHelp())), at(0, 0));
+                Look.label(html(t("Clicking into another window stops the robot.")), 14, Look.DIM), gap(14),
+                Look.primary(t("Let’s go"), null, e -> closeHelp())), at(0, 0));
         shade.addMouseListener(new java.awt.event.MouseAdapter() { // keeps clicks from reaching the buttons below
             @Override public void mousePressed(java.awt.event.MouseEvent e) { closeHelp(); }
         });
@@ -491,25 +531,32 @@ public final class Main {
         if (!driving || client == null) return;
         int pictures = video.perSecond(), delay = client.delay();
         boolean started = video.picture() != null;
-        String word;
-        if (client.silentFor() > 1200 || started && pictures == 0) word = "stockt";
-        else if (!started) word = "…";
-        else if (signal >= 0 && signal <= 1 || delay > 150 || pictures < 6) word = "schwach";
-        else if (signal >= 0 && signal <= 2 || delay > 60 || pictures < 10) word = "mittel";
-        else word = "gut";
-        link.setText("Verbindung " + word);
-        link.setForeground(word.equals("stockt") || word.equals("schwach") ? Look.WARNING : Look.SHELL);
+        boolean bad = false, good = false;
+        if (client.silentFor() > 1200 || started && pictures == 0) {
+            bad = true;
+            link.setText(t("Connection stuttering"));
+        } else if (!started) link.setText(t("Connection …"));
+        else if (signal >= 0 && signal <= 1 || delay > 150 || pictures < 6) {
+            bad = true;
+            link.setText(t("Connection weak"));
+        } else if (signal >= 0 && signal <= 2 || delay > 60 || pictures < 10) link.setText(t("Connection fair"));
+        else {
+            good = true;
+            link.setText(t("Connection good"));
+        }
+        link.setForeground(bad ? Look.WARNING : Look.SHELL);
 
         // Much signal but few pictures: perhaps other Wi-Fi is in the way. Must not hide another message.
-        poor = word.equals("gut") || word.equals("…") || signal < 3 ? 0 : poor + 1;
+        poor = good || !started && !bad || signal < 3 ? 0 : poor + 1;
         if (poor >= 16 && !advised && video.message() == null && video.hint() == null && ownWifi() && band == SumoClient.BAND_2_4_GHZ) {
             advised = true;
-            video.say("Das Bild stockt. Vielleicht hilft „Mehr“ → „WLAN-Band“ → „5 GHz“");
+            video.say(t("The picture is stuttering. “More” → “Wi-Fi band” → “5 GHz” may help"));
         }
         int all = client.pictures() + client.missedPictures();
-        numberText.setText((signal < 0 ? "" : "Signal " + signal + "/6  ·  ") + (delay < 0 ? "" : "Antwort " + delay + " ms  ·  ")
-                + pictures + " Bilder/s  ·  " + (all == 0 ? 0 : Math.round(100.0 * client.missedPictures() / all)) + " % verloren  ·  App "
-                + video.ownDelay() + " ms" + (band < 0 || !ownWifi() ? "" : "  ·  " + (band == 0 ? "2,4" : "5") + " GHz, Kanal " + channel));
+        numberText.setText((signal < 0 ? "" : t("Signal {0}/6", signal) + "  ·  ") + (delay < 0 ? "" : t("Answer {0} ms", delay) + "  ·  ")
+                + t("{0} pictures/s", pictures) + "  ·  " + t("{0} % lost", all == 0 ? 0 : Math.round(100.0 * client.missedPictures() / all))
+                + "  ·  " + t("App {0} ms", video.ownDelay())
+                + (band < 0 || !ownWifi() ? "" : "  ·  " + (band == 0 ? t("2.4 GHz, channel {0}", channel) : t("5 GHz, channel {0}", channel))));
     }
 
     /** Whether we are in the Wi-Fi the robot makes itself, not in the one at home. */
@@ -532,7 +579,7 @@ public final class Main {
     private void switchBand(int to) {
         perform(c -> c.wifiBand(to));
         rejoin = true;
-        video.say("Der Roboter wechselt das WLAN-Band. Die App verbindet sich gleich neu.");
+        video.say(t("The robot is changing the Wi-Fi band. The app will reconnect in a moment."));
     }
 
     private static Look.Button tight(Look.Button b) {
@@ -598,11 +645,13 @@ public final class Main {
 
     private static String html(String text) { return "<html><div style='width:330px'>" + text + "</div></html>"; }
 
-    private static String jumpText(String how) { return "<html><center>" + how + "<br>springen</center></html>"; }
+    private static String jumpText(String how) {
+        return "<html><center>" + (how.equals("High") ? t("High<br>jump") : t("Long<br>jump")) + "</center></html>";
+    }
 
     /** @param message may be null */
     private void showStart(String message, boolean busy) {
-        if (busy && reconnectUntil != 0) message = "Verbindung verloren. Die App verbindet sich neu …";
+        if (busy && reconnectUntil != 0) message = t("Connection lost. The app is reconnecting …");
         MenuSelectionManager.defaultManager().clearSelectedPath();
         frame.getGlassPane().setVisible(false);
         driving = false;
@@ -610,6 +659,7 @@ public final class Main {
         status.setForeground(busy ? Look.CIRCUIT : Look.WARNING);
         search.setVisible(!busy);
         homeWifi.setVisible(!busy && canSwitch);
+        language.setVisible(!busy);
         cancel.setVisible(busy);
         cards.show(root, "start");
         (busy ? cancel : search).requestFocusInWindow();
@@ -618,19 +668,19 @@ public final class Main {
     private void showDrive() {
         driving = true;
         postureText.setText("");
-        longJump.setText(jumpText("Weit"));
-        spring.setText("Feder spannen");
-        battery.setText("Akku –");
+        longJump.setText(jumpText("Long"));
+        spring.setText(t("Load spring"));
+        battery.setText(t("Battery –"));
         battery.setForeground(Look.SHELL);
-        link.setText("Verbindung …");
-        signal = band = -1;
+        link.setText(t("Connection …"));
+        signal = band = charge = stance = -1;
         poor = 0;
         video.reset();
         showAuto();
         cards.show(root, "drive");
         frame.requestFocusInWindow();
         client.requestStates(); // the first answers may have arrived before this page was shown
-        if (reconnectUntil != 0) video.say("Wieder verbunden");
+        if (reconnectUntil != 0) video.say(t("Connected again"));
         reconnectUntil = 0;
         rejoin = false;
         watch();
@@ -646,7 +696,7 @@ public final class Main {
             again.run();
             return;
         }
-        showStart("Suche nach dem Roboter …", true);
+        showStart(t("Looking for the robot …"), true);
         int mine = attempt;
         Thread t = new Thread(() -> {
             Socket found = findNearby();
@@ -684,7 +734,7 @@ public final class Main {
 
     private void connectTo(Socket found) {
         again = () -> {
-            showStart("Suche nach dem Roboter …", true);
+            showStart(t("Looking for the robot …"), true);
             findRobot((int) Math.max(1, reconnectUntil - now()), LOST);
         };
         connect(events -> new SumoClient(found, null, events));
@@ -696,7 +746,7 @@ public final class Main {
             use.run();
             return;
         }
-        showStart("Suche nach dem Roboter …", true);
+        showStart(t("Looking for the robot …"), true);
         int mine = attempt;
         wifiWork.execute(() -> {
             if (attempt != mine) return;
@@ -718,7 +768,7 @@ public final class Main {
     private String choose(List<String> robots) {
         Object[] choice = new Object[1];
         try {
-            SwingUtilities.invokeAndWait(() -> choice[0] = JOptionPane.showInputDialog(frame, "Welcher Roboter?",
+            SwingUtilities.invokeAndWait(() -> choice[0] = JOptionPane.showInputDialog(frame, t("Which robot?"),
                     "SumoPilot", JOptionPane.PLAIN_MESSAGE, null, robots.toArray(), robots.get(0)));
         } catch (InterruptedException | java.lang.reflect.InvocationTargetException e) {
             return null;
@@ -751,7 +801,7 @@ public final class Main {
     }
 
     private void connect(Function<SumoClient.Listener, SumoClient> create) {
-        showStart("Verbinde mit dem Roboter …", true);
+        showStart(t("Connecting to the robot …"), true);
         RobotEvents events = new RobotEvents();
         client = events.source = create.apply(events);
         client.listenOn(UDP_PORT);
@@ -819,12 +869,12 @@ public final class Main {
         private String explain(SumoClient.End reason) {
             return switch (reason) {
                 case LOST -> LOST;
-                case REFUSED -> "Der Roboter ist schon mit einem anderen Gerät verbunden.";
-                case SILENT -> "Der Roboter ist da, aber seine Daten kommen nicht an. Vermutlich blockiert sie die "
-                        + "Firewall. Sie muss den UDP-Port " + UDP_PORT + " erlauben"
-                        + (canSwitch ? ", bei ufw im Terminal mit:<br><b>sudo ufw allow " + UDP_PORT + "/udp</b>" : ".");
+                case REFUSED -> t("The robot is already connected to another device.");
+                case SILENT -> t("The robot is there, but its data does not arrive. Probably the firewall blocks it. "
+                        + "It must allow UDP port {0}.", UDP_PORT)
+                        + (canSwitch ? " " + t("With ufw, in a terminal:") + "<br><b>sudo ufw allow " + UDP_PORT + "/udp</b>" : "");
                 default -> canSwitch ? UNREACHABLE
-                        : UNREACHABLE + " Ist der Computer mit dem WLAN „JumpingSumo-…“ verbunden?";
+                        : UNREACHABLE + " " + t("Is the computer connected to the Wi-Fi “JumpingSumo-…”?");
             };
         }
 
@@ -837,14 +887,15 @@ public final class Main {
             } catch (IOException e) { // disk full
                 post(() -> {
                     if (recorder == w) toggleRecording();
-                    video.say("Aufnahme abgebrochen: " + e.getMessage());
+                    video.say(t("Recording ended early: {0}", e.getMessage()));
                 });
             }
         }
 
         @Override public void onBattery(int percent) {
             post(() -> {
-                battery.setText("Akku " + percent + " %");
+                charge = percent;
+                battery.setText(t("Battery {0} %", percent));
                 battery.setForeground(percent <= 15 ? Look.WARNING : Look.SHELL);
             });
         }
@@ -858,32 +909,33 @@ public final class Main {
             });
         }
 
-        @Override public void onLightsRefused() { say("Dieser Roboter kennt das Lichtprogramm nicht"); }
+        @Override public void onLightsRefused() { say(t("This robot does not know the light program")); }
 
         @Override public void onPosture(int p) {
-            if (p == SumoClient.POSTURE_STUCK) say("Der Roboter steckt fest");
+            if (p == SumoClient.POSTURE_STUCK) say(t("The robot is stuck"));
             post(() -> {
                 if (p == SumoClient.POSTURE_STUCK) {
                     stopBall();
                     if (patrol != null) patrol.stuck(now());
                 }
+                stance = p;
                 postureText.setText(p >= 0 && p < POSTURES.length ? POSTURES[p] : "");
-                longJump.setText(p == SumoClient.POSTURE_KICKER ? "Kicken" : jumpText("Weit"));
+                longJump.setText(p == SumoClient.POSTURE_KICKER ? t("Kick") : jumpText("Long"));
             });
         }
 
         @Override public void onAlert(int alert) {
-            if (alert == SumoClient.ALERT_LOW_BATTERY) say("Akku ist fast leer");
-            if (alert == SumoClient.ALERT_CRITICAL_BATTERY) say("Akku ist leer, der Roboter schaltet gleich ab");
+            if (alert == SumoClient.ALERT_LOW_BATTERY) say(t("The battery is almost empty"));
+            if (alert == SumoClient.ALERT_CRITICAL_BATTERY) say(t("The battery is empty, the robot is about to switch off"));
         }
 
         @Override public void onJumpProblem(int problem) {
-            if (problem == SumoClient.JUMP_BLOCKED) say("Der Sprungmotor ist blockiert");
-            if (problem == SumoClient.JUMP_OVERHEATED) say("Der Sprungmotor ist zu heiß. Kurz abkühlen lassen.");
+            if (problem == SumoClient.JUMP_BLOCKED) say(t("The jump motor is blocked"));
+            if (problem == SumoClient.JUMP_OVERHEATED) say(t("The jump motor is too hot. Let it cool down for a moment."));
         }
 
         @Override public void onJumpLoad(int load) {
-            post(() -> spring.setText(source.springLoaded() ? "Feder entspannen" : "Feder spannen"));
+            post(() -> spring.setText(source.springLoaded() ? t("Release spring") : t("Load spring")));
         }
     }
 
@@ -893,7 +945,7 @@ public final class Main {
         String name = saved.get("home_ssid", "");
         homeName.setText(name.isEmpty() ? Wifi.currentSsid() : name);
         homePassword.setText("");
-        homeHint.setText(saved.get("home_key", "").isEmpty() ? " " : "Passwort ist gespeichert, Feld kann leer bleiben");
+        homeHint.setText(saved.get("home_key", "").isEmpty() ? " " : t("Password is saved, you can leave this empty"));
         homeError.setText(" ");
         cards.show(root, "home");
         (homeName.getText().isEmpty() ? homeName : homePassword).requestFocusInWindow();
@@ -904,9 +956,9 @@ public final class Main {
         int bytes = ssid.getBytes(StandardCharsets.UTF_8).length;
         String oldKey = saved.get("home_key", "");
         boolean keep = secret.isEmpty() && ssid.equals(saved.get("home_ssid", "")) && !oldKey.isEmpty();
-        if (bytes == 0 || bytes > 32) homeError.setText("Der WLAN-Name muss 1 bis 32 Zeichen haben");
+        if (bytes == 0 || bytes > 32) homeError.setText(t("The Wi-Fi name must have 1 to 32 characters"));
         else if (!keep && (secret.length() < 8 || secret.length() > 63))
-            homeError.setText("Das Passwort muss 8 bis 63 Zeichen haben");
+            homeError.setText(t("The password must have 8 to 63 characters"));
         else joinHome(ssid, keep ? oldKey : null, secret);
     }
 
@@ -938,8 +990,8 @@ public final class Main {
             disconnect(HOME_FAILED);
             return;
         }
-        showStart("Der Roboter wechselt ins Haus-WLAN. Dieser Computer muss im selben Netz sein. Noch höchstens "
-                + left + " Sekunden …", true);
+        showStart(t("The robot is changing to your home Wi-Fi. This computer must be in the same network. At most {0} more seconds …",
+                left), true);
         Timer t = new Timer(1000, e -> countDown(mine, deadline));
         t.setRepeats(false);
         t.start();
@@ -962,17 +1014,17 @@ public final class Main {
 
     private void withRobotShell(ShellWork work) {
         inRobotWifi(() -> {
-            showStart("Verbinde mit dem Roboter …", true);
+            showStart(t("Connecting to the robot …"), true);
             int mine = attempt;
             Thread t = new Thread(() -> {
                 Runnable then;
                 try {
                     then = work.run();
                 } catch (HomeWifi.UnsupportedException e) {
-                    then = () -> disconnect("Diese Roboter-Version kann nicht ins Haus-WLAN.");
+                    then = () -> disconnect(t("This version of the robot cannot join a home Wi-Fi."));
                 } catch (IOException e) {
-                    then = () -> disconnect("Der Roboter lässt sich gerade nicht umstellen. Bitte aus- und einschalten "
-                            + "und noch einmal versuchen.");
+                    then = () -> disconnect(t("The robot cannot be changed right now. Please switch it off and on and "
+                            + "try again."));
                 }
                 Runnable result = then;
                 SwingUtilities.invokeLater(() -> {
@@ -1028,7 +1080,7 @@ public final class Main {
     /** Says why the robot will not jump instead of letting the button do nothing. */
     private void jump(SumoClient c, int type) {
         if (c.tooWeakToJump()) video.say(LOW_BATTERY); // the robot has the final say
-        if (c.jump(type) && !c.tooWeakToJump()) video.say("Geht in Sprunghaltung und springt dann");
+        if (c.jump(type) && !c.tooWeakToJump()) video.say(t("Changes to the jumping posture, then jumps"));
     }
 
     private void toggleSpring(SumoClient c) {
@@ -1069,7 +1121,7 @@ public final class Main {
         if (!ai.allowed()) return;
         ai.forbid();
         watch();
-        video.say("KI-Steuerung ausgeschaltet");
+        video.say(t("AI control switched off"));
     }
 
     // ---- for the AI, see AiControl ----
@@ -1105,26 +1157,27 @@ public final class Main {
     app.sumopilot.robot.RoomMap.Pose position() { return mapping == null ? null : mapping.position(); }
 
     String stateForAi() {
-        String posture = postureText.getText(), said = video.hint();
-        return battery.getText() + ". Haltung: " + (posture.isEmpty() ? "unbekannt" : posture) + ". Feder "
-                + (client != null && client.springLoaded() ? "gespannt." : "entspannt.") + (said == null ? "" : " " + said + ".");
+        String said = video.hint();
+        return "Battery " + (charge < 0 ? "unknown" : charge + " %") + ". Posture: "
+                + (stance < 0 || stance >= AiControl.POSTURES.size() ? "unknown" : AiControl.POSTURES.get(stance)) + ". Spring "
+                + (client != null && client.springLoaded() ? "loaded." : "released.") + (said == null ? "" : " The window says: “" + said + "”.");
     }
 
     private void toggleAi() {
         if (ai.allowed()) {
             ai.forbid();
             watch();
-            video.say("KI-Steuerung ausgeschaltet");
+            video.say(t("AI control switched off"));
             return;
         }
         try {
             ai.allow();
         } catch (IOException | RuntimeException e) {
-            video.say("Die KI-Steuerung geht nicht: " + e.getMessage());
+            video.say(t("AI control does not work: {0}", e.getMessage()));
             return;
         }
-        video.say("Die KI darf jetzt steuern. STOPP schaltet sie wieder ab.");
-        withEye(this::watch, () -> video.say("Die KI darf steuern, aber ohne Hinderniserkennung"));
+        video.say(t("The AI may drive now. STOP locks it out again."));
+        withEye(this::watch, () -> video.say(t("The AI may drive, but without obstacle detection")));
     }
 
     /** The line that makes Claude Code know this app. */
@@ -1148,7 +1201,7 @@ public final class Main {
 
     private void showTricks() {
         JPopupMenu menu = new JPopupMenu();
-        menu.add(item("Hupen (N)", this::horn));
+        menu.add(item(t("Horn (N)"), this::horn));
         menu.addSeparator();
         for (int i = 0; i < TRICKS.length; i++) {
             int id = i + 1;
@@ -1159,7 +1212,7 @@ public final class Main {
 
     private void showMore() {
         JPopupMenu menu = new JPopupMenu();
-        JMenu volume = new JMenu("Lautstärke"), voice = new JMenu("Stimme");
+        JMenu volume = new JMenu(t("Volume")), voice = new JMenu(t("Voice"));
         for (int i = 0; i < VOLUMES.length; i++) {
             int percent = VOLUME[i];
             volume.add(item(VOLUMES[i], () -> perform(c -> c.volume(percent))));
@@ -1173,71 +1226,71 @@ public final class Main {
         menu.add(ownSounds());
         menu.add(eyes());
         menu.addSeparator();
-        JMenu robotAi = new JMenu("KI-Steuerung");
-        robotAi.add(item(ai.allowed() ? "✓ KI darf steuern" : "KI darf steuern", this::toggleAi));
-        robotAi.add(item("Befehl zum Einrichten kopieren (Claude Code)", () -> {
+        JMenu robotAi = new JMenu(t("AI control"));
+        robotAi.add(item((ai.allowed() ? "✓ " : "") + t("The AI may drive"), this::toggleAi));
+        robotAi.add(item(t("Copy the setup command (Claude Code)"), () -> {
             Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(mcpCommand()), null);
-            video.say("Kopiert. Im Terminal einfügen, einmal genügt.");
+            video.say(t("Copied. Paste it into a terminal, once is enough."));
         }));
         menu.add(robotAi);
-        menu.add(item(video.enhance ? "✓ Bild verbessern" : "Bild verbessern", () -> {
+        menu.add(item((video.enhance ? "✓ " : "") + t("Improve the picture"), () -> {
             video.enhance = !video.enhance;
             saved.putBoolean("enhance", video.enhance);
-            video.say(video.enhance ? "Bild: schärfer, ruhiger, in dunklen Räumen heller" : "Bild: so, wie es der Roboter schickt");
+            video.say(video.enhance ? t("Picture: sharper, calmer, brighter in dark rooms") : t("Picture: just as the robot sends it"));
         }));
-        menu.add(item(numbers.isVisible() ? "✓ Messwerte (I)" : "Messwerte (I)", this::toggleNumbers));
+        menu.add(item((numbers.isVisible() ? "✓ " : "") + t("Figures (I)"), this::toggleNumbers));
         if (ownWifi()) {
-            JMenu bands = new JMenu("WLAN-Band");
-            bands.add(item((band == 1 ? "✓ " : "") + "5 GHz: weniger Störungen", () -> switchBand(SumoClient.BAND_5_GHZ)));
-            bands.add(item((band == 0 ? "✓ " : "") + "2,4 GHz: mehr Reichweite", () -> switchBand(SumoClient.BAND_2_4_GHZ)));
+            JMenu bands = new JMenu(t("Wi-Fi band"));
+            bands.add(item((band == 1 ? "✓ " : "") + t("5 GHz: less interference"), () -> switchBand(SumoClient.BAND_5_GHZ)));
+            bands.add(item((band == 0 ? "✓ " : "") + t("2.4 GHz: more range"), () -> switchBand(SumoClient.BAND_2_4_GHZ)));
             menu.add(bands);
         }
         menu.addSeparator();
-        menu.add(item("Vollbild (F11)", this::toggleFullscreen));
-        menu.add(item("Hilfe (F1)", this::openHelp));
+        menu.add(item(t("Full screen (F11)"), this::toggleFullscreen));
+        menu.add(item(t("Help (F1)"), this::openHelp));
         popUp(menu, more);
     }
 
     private JMenu eyes() {
-        JMenu menu = new JMenu("Augen");
+        JMenu menu = new JMenu(t("Eyes"));
         Lights now = client == null ? null : client.lights();
-        menu.add(item((now == null ? "✓ " : "") + "Normal (Grün)", () -> perform(c -> c.lights(null))));
+        menu.add(item((now == null ? "✓ " : "") + t("Normal (green)"), () -> perform(c -> c.lights(null))));
         for (Lights l : Lights.values())
             menu.add(item((now == l ? "✓ " : "") + LIGHTS[l.ordinal()], () -> shine(l)));
         return menu;
     }
 
     void shine(Lights l) {
-        onRobot("Augen: " + LIGHTS[l.ordinal()] + ". Beim Fahren leuchten sie normal.",
-                "Die Augen lassen sich gerade nicht umstellen", host -> l.store(host, null), c -> c.lights(l));
+        onRobot(t("Eyes: {0}. While driving they shine as usual.", LIGHTS[l.ordinal()]),
+                t("The eyes cannot be changed right now"), host -> l.store(host, null), c -> c.lights(l));
     }
 
     private JMenu ownSounds() {
-        JMenu menu = new JMenu("Eigene Töne");
+        JMenu menu = new JMenu(t("Own sounds"));
         for (Sounds s : Sounds.values())
             menu.add(item(SOUNDS[s.ordinal()] + (s == Sounds.HORN ? " (N)" : "") + " …", () -> chooseSound(s)));
         menu.addSeparator();
-        menu.add(item("Alle Originaltöne zurück", () -> onRobot("Alle Töne sind wieder wie ab Werk",
-                "Die Töne ließen sich nicht zurücksetzen", host -> Sounds.restore(host, null), c -> { })));
+        menu.add(item(t("Restore all original sounds"), () -> onRobot(t("All sounds are as they were when new"),
+                t("The sounds could not be restored"), host -> Sounds.restore(host, null), c -> { })));
         return menu;
     }
 
     private void chooseSound(Sounds s) {
-        FileDialog dialog = new FileDialog(frame, "Ton für „" + SOUNDS[s.ordinal()] + "“ auswählen", FileDialog.LOAD);
+        FileDialog dialog = new FileDialog(frame, t("Choose a sound for “{0}”", SOUNDS[s.ordinal()]), FileDialog.LOAD);
         dialog.setVisible(true);
         if (dialog.getFile() != null) useSound(s, new File(dialog.getDirectory(), dialog.getFile()));
     }
 
     void useSound(Sounds s, File file) {
         String name = SOUNDS[s.ordinal()];
-        onRobot("Neuer Ton für „" + name + "“ ist auf dem Roboter", "Der Ton kam nicht auf dem Roboter an", host -> {
+        onRobot(t("The new sound for “{0}” is on the robot", name), t("The sound did not reach the robot"), host -> {
             short[] samples;
             try {
                 samples = Recording.read(file);
             } catch (javax.sound.sampled.UnsupportedAudioFileException e) {
-                throw new BadSound("Diese Datei kann ich nicht lesen. WAV geht immer, MP3 und andere nur mit ffmpeg.");
+                throw new BadSound(t("This file cannot be read. WAV always works, MP3 and others only with ffmpeg."));
             }
-            if (samples == null) throw new BadSound("In dieser Datei ist nichts zu hören");
+            if (samples == null) throw new BadSound(t("There is nothing to hear in this file"));
             s.replace(host, null, samples);
         }, c -> {
             if (s == Sounds.HORN) c.horn();
@@ -1255,7 +1308,7 @@ public final class Main {
     private void onRobot(String done, String failed, RobotFiles files, RobotAction then) {
         SumoClient c = client;
         if (c == null) return;
-        video.say("Einen Moment …");
+        video.say(t("One moment …"));
         fileWork.execute(() -> {
             String problem = null;
             try {
@@ -1284,13 +1337,13 @@ public final class Main {
         else if (picking || follower != null || patrol != null || preparingPatrol || playback != null) letGo();
         else {
             JPopupMenu menu = new JPopupMenu();
-            menu.add(item("Patrouille: umherfahren und ausweichen (U)", this::togglePatrol));
-            menu.add(item("Ball verfolgen (B)", this::toggleBall));
+            menu.add(item(t("Patrol: drive around and avoid obstacles (U)"), this::togglePatrol));
+            menu.add(item(t("Follow a ball (B)"), this::toggleBall));
             menu.addSeparator();
-            menu.add(item(drawingMap ? "✓ Karte vom Raum zeichnen (K)" : "Karte vom Raum zeichnen (K)", this::toggleMap));
+            menu.add(item((drawingMap ? "✓ " : "") + t("Draw a map of the room (K)"), this::toggleMap));
             menu.addSeparator();
-            menu.add(item("Fahrt aufnehmen", this::toggleTape));
-            if (!tape.isEmpty()) menu.add(item("Aufgenommene Fahrt wiederholen", this::play));
+            menu.add(item(t("Record a drive"), this::toggleTape));
+            if (!tape.isEmpty()) menu.add(item(t("Repeat the recorded drive"), this::play));
             popUp(menu, auto);
         }
     }
@@ -1298,7 +1351,7 @@ public final class Main {
     /** While the robot drives by itself, the same button ends that. */
     private void showAuto() {
         boolean busy = picking || follower != null || patrol != null || preparingPatrol || playback != null;
-        auto.setText(taping ? "■ Aufnahme beenden" : busy ? "■ Beenden" : "Selbst fahren ▾");
+        auto.setText(taping ? t("■ End recording") : busy ? t("■ End") : t("Self-drive ▾"));
         auto.setForeground(taping ? Look.WARNING : busy ? Look.CIRCUIT : Look.SHELL);
     }
 
@@ -1331,13 +1384,13 @@ public final class Main {
         if (client == null) return;
         letGo();
         if (video.picture() == null) {
-            video.say("Noch kein Kamerabild da");
+            video.say(t("No camera picture yet"));
             return;
         }
         picking = true;
         showAuto();
         video.say(null);
-        video.hint("Klicke im Bild auf den Ball");
+        video.hint(t("Click on the ball in the picture"));
         video.letPick(this::startBall);
     }
 
@@ -1345,8 +1398,8 @@ public final class Main {
         try {
             video.track(this::followBall);
         } catch (BallTracker.UnsuitableException e) {
-            video.say(e.reason == BallTracker.Reason.PALE ? "Zu wenig Farbe. Nimm etwas kräftig Buntes."
-                    : "Die Farbe kommt im Bild zu oft vor. Nimm etwas, das sich abhebt.");
+            video.say(e.reason == BallTracker.Reason.PALE ? t("Not enough colour. Take something bright.")
+                    : t("There is too much of this colour in the picture. Take something that stands out."));
             return; // the next click may hit
         }
         picking = false;
@@ -1364,13 +1417,13 @@ public final class Main {
         client.drive(follower.speed(), follower.turn());
         if (follower.missingFor(lastPicture) > 20_000) {
             stopBall();
-            video.say("Ball nicht mehr gefunden");
+            video.say(t("The ball was not found again"));
             return;
         }
         video.hint(switch (follower.state()) {
-            case FOLLOWING -> "Folgt dem Ball. STOPP oder Lenken bricht ab";
-            case NEAR -> "Ball ist nah, der Roboter wartet";
-            case LOST -> "Ball nicht zu sehen, der Roboter wartet";
+            case FOLLOWING -> t("Following the ball. STOP or steering ends it");
+            case NEAR -> t("The ball is near, the robot is waiting");
+            case LOST -> t("The ball is out of sight, the robot is waiting");
         });
     }
 
@@ -1381,7 +1434,7 @@ public final class Main {
         if (patrol != null && now() - lastPicture > 900) {
             client.drive(0, 0);
             video.showFloor(null);
-            video.hint("Kein Kamerabild, der Roboter wartet");
+            video.hint(t("No camera picture, the robot is waiting"));
         }
     }
 
@@ -1407,18 +1460,18 @@ public final class Main {
         if (client == null) return;
         letGo();
         if (video.picture() == null) {
-            video.say("Noch kein Kamerabild da");
+            video.say(t("No camera picture yet"));
             return;
         }
         preparingPatrol = true;
         showAuto();
         video.say(null);
-        video.hint("Die Patrouille startet …");
+        video.hint(t("The patrol is starting …"));
         withEye(() -> {
             if (preparingPatrol) startPatrol();
         }, () -> {
             stopPatrol();
-            video.say("Die Patrouille läuft auf diesem Computer nicht");
+            video.say(t("The patrol does not work on this computer"));
         });
     }
 
@@ -1507,22 +1560,22 @@ public final class Main {
         if (view.brightness() < 28) {
             client.drive(0, 0);
             video.showFloor(null);
-            video.hint("Zu dunkel, der Roboter wartet");
+            video.hint(t("Too dark, the robot is waiting"));
             return;
         }
         patrol.update(view.near(), view.width(), view.height(), view.change(), lastPicture, speedLevel, mapping.wish(), mapping.wallAhead(), mapping.rate(),
                 mapping.delay() + (System.nanoTime() - view.at()) / 1e9); // the picture is older by what the network took
         if (patrol.state() == PatrolPilot.State.GIVEN_UP) {
             stopPatrol();
-            video.say("Kein freier Weg gefunden, die Patrouille ist beendet");
+            video.say(t("No free way found, the patrol has ended"));
             return;
         }
         client.drive(patrol.speed(), patrol.turn());
         video.showFloor(patrol.view().floorSeen() ? patrol.view().freeUpTo().clone() : null);
         video.hint(switch (patrol.state()) {
-            case TURNING -> "Patrouille: sucht einen freien Weg";
-            case BACKING -> "Patrouille: fährt ein Stück zurück";
-            default -> "Patrouille: freie Fahrt. STOPP oder Lenken bricht ab";
+            case TURNING -> t("Patrol: looking for a free way");
+            case BACKING -> t("Patrol: backing up a little");
+            default -> t("Patrol: the way is free. STOP or steering ends it");
         });
     }
 
@@ -1540,7 +1593,7 @@ public final class Main {
 
     // ---- map of the room ----
 
-    private final JLabel mapText = Look.label("Karte", 13, Look.SHELL);
+    private final JLabel mapText = Look.label(t("Map"), 13, Look.SHELL);
     private JComponent mapBox;
 
     private JComponent mapBox() {
@@ -1565,9 +1618,9 @@ public final class Main {
                 g.drawImage(drawn, 0, 0, getWidth(), getHeight(), null);
             }
         };
-        buttons.add(tip(tight(Look.control("Speichern", null, e -> saveMap())), "Speichert die Karte als Bild"));
-        buttons.add(tip(tight(Look.control("Neu", null, e -> newMap())), "Fängt eine neue Karte an"));
-        buttons.add(tip(tight(Look.control("Zu", "K", e -> toggleMap())), "Hört auf zu zeichnen, die Karte bleibt erhalten"));
+        buttons.add(tip(tight(Look.control(t("Save"), null, e -> saveMap())), t("Saves the map as a picture")));
+        buttons.add(tip(tight(Look.control(t("New"), null, e -> newMap())), t("Begins a new map")));
+        buttons.add(tip(tight(Look.control(t("Close"), "K", e -> toggleMap())), t("Stops drawing, the map is kept")));
         buttons.setPreferredSize(new Dimension(300, 36));
         plate.add(mapText, BorderLayout.NORTH);
         plate.add(picture, BorderLayout.CENTER);
@@ -1591,8 +1644,8 @@ public final class Main {
             return;
         }
         letGo();
-        if (eye == null) video.say("Die Karte startet …");
-        withEye(this::startMap, () -> video.say("Die Karte läuft auf diesem Computer nicht"));
+        if (eye == null) video.say(t("The map is starting …"));
+        withEye(this::startMap, () -> video.say(t("The map does not work on this computer")));
     }
 
     private void startMap() {
@@ -1612,8 +1665,8 @@ public final class Main {
     }
 
     private void showMap() {
-        mapText.setText(map == null ? "Karte: fahr los, dann entsteht sie"
-                : "Karte · " + MapPicture.area(map.map()) + (map.sure() ? "" : " · Standort nur geschätzt"));
+        mapText.setText(map == null ? t("Map: drive off and it will appear")
+                : t("Map") + " · " + MapPicture.area(map.map()) + (map.sure() ? "" : " · " + t("position only estimated")));
         mapBox.repaint();
     }
 
@@ -1626,7 +1679,7 @@ public final class Main {
     private void saveMap() {
         Mapping.View now = map;
         if (now == null) {
-            video.say("Noch keine Karte da");
+            video.say(t("There is no map yet"));
             return;
         }
         fileWork.execute(() -> {
@@ -1634,9 +1687,9 @@ public final class Main {
             try {
                 File file = target("PICTURES", "Pictures", "png");
                 javax.imageio.ImageIO.write(MapPicture.paper(now), "png", file);
-                text = "Karte gespeichert in " + shortName(file);
+                text = t("Map saved in {0}", shortName(file));
             } catch (IOException e) {
-                text = "Karte konnte nicht gespeichert werden: " + e.getMessage();
+                text = t("The map could not be saved: {0}", e.getMessage());
             }
             String result = text;
             SwingUtilities.invokeLater(() -> video.say(result));
@@ -1655,13 +1708,13 @@ public final class Main {
             tape.add(new Step(now() - tapeStart, c -> c.drive(0, 0)));
         }
         showAuto();
-        video.say(taping ? "Aufnahme läuft: Fahr los!" : "Fahrt aufgenommen. Wiederholen unter „Selbst fahren“");
+        video.say(taping ? t("Recording: drive off!") : t("Drive recorded. Repeat it under “Self-drive”"));
     }
 
     private void play() {
         if (client == null || tape.isEmpty()) return;
         letGo();
-        video.say("Fahrt läuft. STOPP oder Lenken bricht ab");
+        video.say(t("Repeating the drive. STOP or steering ends it"));
         long offset = now() - tape.get(0).at();
         int[] next = {0};
         playback = new Timer(10, e -> {
@@ -1765,10 +1818,10 @@ public final class Main {
 
     /** @param name null if there is none (any more) */
     private void showPad(String name) {
-        padStatus.setText(name == null ? "" : name + " verbunden. Menü-Taste oder A: Roboter verbinden");
+        padStatus.setText(name == null ? "" : t("{0} connected. Menu button or A: connect to the robot", name));
         padStatus.setVisible(name != null);
         keyHelp.setText(name == null ? withoutPad : withPad);
-        if (driving) video.say(name == null ? "Gamepad getrennt" : name + " verbunden");
+        if (driving) video.say(name == null ? t("Gamepad disconnected") : t("{0} connected", name));
     }
 
     private void gamepadButton(int button) {
@@ -1798,7 +1851,7 @@ public final class Main {
 
     private void changeSpeed(int by) {
         setSpeedLevel(Math.max(0, Math.min(SPEEDS.length - 1, speedLevel + by)));
-        video.say("Tempo: " + SPEEDS[speedLevel]);
+        video.say(t("Speed: {0}", SPEEDS[speedLevel]));
     }
 
     // ---- pictures ----
@@ -1806,15 +1859,15 @@ public final class Main {
     private void savePhoto() {
         byte[] jpeg = video.jpeg();
         if (jpeg == null) {
-            video.say("Noch kein Kamerabild da");
+            video.say(t("No camera picture yet"));
             return;
         }
         try {
             File file = target("PICTURES", "Pictures", "jpg");
             Files.write(file.toPath(), jpeg);
-            video.say("Foto gespeichert in " + shortName(file));
+            video.say(t("Photo saved in {0}", shortName(file)));
         } catch (IOException e) {
-            video.say("Foto konnte nicht gespeichert werden: " + e.getMessage());
+            video.say(t("The photo could not be saved: {0}", e.getMessage()));
         }
     }
 
@@ -1823,7 +1876,7 @@ public final class Main {
         try {
             if (w == null) {
                 if (video.picture() == null) {
-                    video.say("Noch kein Kamerabild da");
+                    video.say(t("No camera picture yet"));
                     return;
                 }
                 recordedFile = target("VIDEOS", "Videos", "avi");
@@ -1836,16 +1889,16 @@ public final class Main {
                 driveLogging.stop();
                 driveLog.finish();
                 driveLog = null;
-                if (w.finish()) video.say("Video gespeichert in " + shortName(recordedFile));
+                if (w.finish()) video.say(t("Video saved in {0}", shortName(recordedFile)));
                 else { // stopped before the first picture
                     Files.delete(recordedFile.toPath());
                     Files.deleteIfExists(DriveLog.of(recordedFile).toPath());
                 }
             }
         } catch (IOException e) {
-            video.say("Video konnte nicht gespeichert werden: " + e.getMessage());
+            video.say(t("The video could not be saved: {0}", e.getMessage()));
         }
-        record.setText(recorder != null ? "● Stopp" : "Video");
+        record.setText(recorder != null ? t("● Stop") : t("Video"));
         record.setForeground(recorder != null ? Look.WARNING : Look.SHELL);
     }
 
