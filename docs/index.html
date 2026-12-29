@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SumoPilot erklärt</title>
+<meta name="claude:search" content="Erklärseite auf Deutsch zu SumoPilot, einer App für den Roboter Parrot Jumping Sumo. Ein Schieberegler spielt eine nachgestellte Fahrt mit Kamerabild, Entfernungsbild und Karte ab. Danach folgen Funkverbindung, Bildauswertung, die drei Stufen der Simulation, ihre Grenzen und die Steuerung durch eine KI über MCP.">
+<meta name="description" content="SumoPilot: eine neue App für den Parrot Jumping Sumo. So findet der Roboter seinen Weg.">
+<meta property="og:title" content="SumoPilot: eine neue App für den Parrot Jumping Sumo">
+<meta property="og:image" content="https://ynb-apt.github.io/SumoPilot/img/patrol.gif">
+<link rel="icon" href="img/icon.svg">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#eef1f5);--soft:light-dark(#56606c,#a5afbb);--line:light-dark(#d5dae0,#2c333d);--field:light-dark(#1446d2,#12349a);--on:#fff;--path:light-dark(#1446d2,#7fa2ff);--goal:light-dark(#c25e00,#ff9a3d);--wall:light-dark(#c8261c,#ff7468)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif;overflow-x:clip}
+section,header{padding:clamp(28px,5vw,64px) max(5vw,16px)}
+section>*,header>*{max-width:1240px;margin-inline:auto}
+h1,h2{font-weight:800;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px);margin-block:0 10px}
+h2{font-size:clamp(27px,3.6vw,38px);margin-block:0 14px}
+h3{font-size:19px;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 14px}.text{max-width:1240px}.text>*{max-width:68ch}
+img{display:block;width:100%;height:auto;background:#fff}
+figure{margin:0}figcaption{font-size:15px;line-height:1.4;padding-top:7px}
+.blue{background:var(--field);color:var(--on)}
+#film{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.02fr);gap:18px;align-items:start}
+#film .eyes{display:grid;gap:14px}
+#play{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin-top:16px}
+button{font:600 16px system-ui,sans-serif;min-height:44px;min-width:104px;padding:0 18px;border:0;border-radius:6px;background:#fff;color:#1446d2;cursor:pointer}
+input[type=range]{width:100%;height:44px;accent-color:#ffb067;cursor:pointer}
+:focus-visible{outline:3px solid #ffb067;outline-offset:3px}
+#now{font-size:18px;min-height:3.1em;margin-top:6px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:26px}
+.cols h3{border-top:4px solid var(--path);padding-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start}
+.talk{display:grid;grid-template-columns:minmax(74px,150px) minmax(0,1fr) minmax(74px,150px);margin-top:24px}
+.end{background:var(--field);color:var(--on);font-weight:800;display:grid;place-items:center;text-align:center;padding:8px;border-radius:6px;font-size:clamp(14px,2.2vw,20px);line-height:1.2}
+.lanes{display:grid;gap:16px;padding:14px 10px}
+.lane{text-align:center;font-size:16px;line-height:1.35}
+.lane i{display:block;height:3px;background:var(--path);position:relative;margin:7px 4px 0}
+.lane i::after{content:"";position:absolute;top:-6px;border:7.5px solid transparent}
+.to i::after{right:-6px;border-left-color:var(--path)}
+.back i{background:var(--goal)}.back i::after{left:-6px;border-right-color:var(--goal)}
+dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);margin:22px 0 0;border-top:1px solid var(--line)}
+dt,dd{margin:0;padding:13px 16px 13px 0;border-bottom:1px solid var(--line)}dt{font-weight:600}
+code{font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.chain{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px;list-style:none;padding:0;margin-block:22px;counter-reset:n}
+.chain li{position:relative;background:#fff;color:#111418;border-radius:6px;padding:16px;font-size:16px;line-height:1.4}
+.chain b{display:block;font-size:18px;margin-bottom:4px}
+.chain li+li::before{content:"";position:absolute;left:-20px;top:50%;margin-top:-9px;border:9px solid transparent;border-left:14px solid #ffb067;border-right:0}
+ol.steps{padding-left:1.3em}ol.steps li{margin-bottom:8px}
+@media(max-width:760px){#film,.cols,.two{grid-template-columns:minmax(0,1fr)}#film .eyes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#film .map{order:-1}.chain{grid-template-columns:minmax(0,1fr)}.chain li+li::before{left:24px;top:-19px;margin:0;border:9px solid transparent;border-top:14px solid #ffb067;border-bottom:0}dl{grid-template-columns:minmax(0,1fr)}dt{border:0;padding-bottom:0}}
+a{color:inherit;text-underline-offset:3px}
+</style>
+</head>
+<body>
+<header class="blue">
+<h1>So findet der Sumo seinen Weg</h1>
+<p style="max-width:68ch">SumoPilot ist eine neue App für den Parrot Jumping Sumo. <a href="https://github.com/ynb-apt/SumoPilot">Herunterladen und Quelltext auf GitHub</a></p>
+<p style="max-width:68ch">Hier siehst du eine Testfahrt in einer erfundenen Wohnung. Der Roboter bekommt nur das Kamerabild. Alles andere rechnet der Computer daraus aus.</p>
+<div id="film">
+<div class="eyes">
+<figure><img id="cam" width="320" height="240" alt="Nachgestelltes Kamerabild des Roboters"><figcaption>Kamerabild, nachgestellt</figcaption></figure>
+<figure><img id="dep" width="320" height="240" alt="Geschätzte Entfernungen als Farben"><figcaption>Geschätzte Entfernung: rot nah, blau fern</figcaption></figure>
+</div>
+<figure class="map"><img id="map" alt="Wohnung von oben mit der Karte des Roboters"><figcaption>Wohnung von oben. Grau: echte Möbel. Rot: was er für Wand hält. Grün: freier Boden. Blau: gefahrener Weg. Orange: sein Ziel, wenn er eines hat.</figcaption></figure>
+</div>
+<div id="play"><button id="go" type="button">Abspielen</button><input id="at" type="range" min="0" step="1" value="0" aria-label="Zeitpunkt der Fahrt"></div>
+<p id="now" aria-live="polite"></p>
+</header>
+
+<section>
+<h2>App und Roboter reden über WLAN</h2>
+<div class="text"><p>Der Roboter macht ein eigenes WLAN auf, oder er hängt im Haus-WLAN. Die App klopft an und sagt, wohin er seine Bilder schicken soll. Danach laufen drei Dinge gleichzeitig:</p></div>
+<div class="talk">
+<div class="end">App</div>
+<div class="lanes">
+<div class="lane to">Tempo und Lenkung, bis zu 40-mal pro Sekunde<i></i></div>
+<div class="lane back">Kamerabild, etwa 15-mal pro Sekunde<i></i></div>
+<div class="lane back">Akku, Haltung und Signalstärke<i></i></div>
+</div>
+<div class="end">Roboter</div>
+</div>
+<div class="text" style="margin-top:22px"><p>Ein Fahrbefehl ist winzig, nur 14 Bytes. „Mit 30 % vorwärts, geradeaus“ sieht so aus:</p>
+<p><code>02 0A 01 0E 00 00 00 03 00 00 00 01 1E 00</code></p>
+<p>Das vorletzte Byte ist das Tempo: <code>1E</code> bedeutet 30. Parrot hat diese Sprache früher für Entwickler veröffentlicht. Deshalb ist eine neue App möglich, obwohl es die alte nicht mehr gibt.</p>
+<p>Wo er ist oder wie weit er gefahren ist, sagt der Roboter nicht. Das muss die App selbst herausfinden.</p></div>
+</section>
+
+<section style="padding-top:0">
+<h2>Aus jedem Bild werden drei Antworten</h2>
+<div class="cols">
+<div><h3>Wo ist frei?</h3><p>Eine kleine KI auf deinem Laptop (Depth Anything V2) schätzt für jeden Punkt im Bild, wie nah er ist. Der Boden wird nach unten hin gleichmäßig näher. Was aus diesem Muster fällt, steht im Weg.</p></div>
+<div><h3>Wie weit gedreht?</h3><p>Dreht sich der Roboter, rutscht das ganze Bild zur Seite. Aus dieser Verschiebung liest die App den Winkel ab, wie bei einem Kompass.</p></div>
+<div><h3>Wo bin ich?</h3><p>Die App merkt sich auffällige Punkte wie Bilderrahmen und Tischkanten. Sieht sie dieselben Punkte wieder, kann sie den Standort ausrechnen und die Karte korrigieren.</p></div>
+</div>
+</section>
+
+<section class="blue">
+<h2>Getestet wird ohne echten Roboter</h2>
+<div class="text"><p>Jede Änderung wird zuerst am nachgestellten Roboter geprüft. Dafür gibt es keine fertige Umgebung wie Gazebo, sondern drei eigene Stufen, jede für einen anderen Zweck.</p></div>
+<div class="cols">
+<figure><img src="bilder/stufe1.png" alt="Protokoll des nachgestellten Roboters mit empfangenen Befehlen"><figcaption><h3 style="border:0;padding:6px 0 0">Der falsche Roboter</h3>Ein Python-Programm, das am Netzwerk genau wie der Sumo antwortet. Die App merkt keinen Unterschied. Damit lassen sich Verbinden, Tasten, Sprünge und Funkabbrüche prüfen.</figcaption></figure>
+<figure><img src="bilder/stufe2.jpg" alt="Die App zeigt ein in Blender gezeichnetes Zimmer"><figcaption><h3 style="border:0;padding:6px 0 0">Das Zimmer in Blender</h3>Blender ist ein kostenloses 3D-Programm. Es zeichnet, was die Kamera sehen würde. Die echte App läuft dabei auf einem unsichtbaren Bildschirm und wird automatisch bedient.</figcaption></figure>
+<figure><img src="bilder/stufe3.png" alt="Sechs verschiedene erfundene Wohnungen von oben mit gefahrenen Wegen"><figcaption><h3 style="border:0;padding:6px 0 0">Viele erfundene Wohnungen</h3>Ein eigenes Programm würfelt Wohnungen mit vier Zimmern aus. Die Kamera dort rauscht, verwischt und schaut leicht nach oben, wie beim echten Roboter. So lässt sich eine Änderung in vielen Wohnungen vergleichen.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>Der Test in einer echten Wohnung zeigte neue Fehler</h2>
+<div class="text"><p>Eine Simulation ist nur so gut wie das, was man hineinsteckt. Rutschige Böden, Teppichkanten und schwieriges Licht sind nur grob nachgestellt. Darum zählt der Test am echten Roboter mehr als alle Zahlen. Das hat sich danach in Version 2.0 geändert, bisher nur in der Simulation geprüft:</p></div>
+<dl>
+<dt>Wände und Position stimmen nicht</dt><dd>Eine Feinkorrektur hat die Karte manchmal zerrissen, und die Drehung war zu ungenau. Beides ist geändert. In vier simulierten Fahrten von je einer Minute lag die Position im Schnitt 11 bis 31 cm daneben, zeitweise auch 67 cm. Die Wände bleiben grob.</dd>
+<dt>Räder zählen nicht mit</dt><dd>Er rechnet jetzt mit seiner ganzen Breite und lässt an jeder Seite etwa 8 cm Platz. Hängt ein Rad fest, merkt er es und fährt zurück.</dd>
+<dt>Er bleibt in einer Ecke</dt><dd>Findet er acht Sekunden lang kaum Neues, sucht er sich auf der Karte ein Ziel, an dem er noch nicht war. In 16 erfundenen Wohnungen kam er in gut drei Minuten im Schnitt an 68 % der Fläche vorbei, ohne Ziele 58 %. An dünnen Tisch- und Stuhlbeinen stößt er weiterhin ab und zu langsam an.</dd>
+<dt>„Schnell“ ist nicht schnell</dt><dd>Auf freier Strecke fährt er jetzt bis 62 % des Höchsttempos, vorher waren es höchstens 45 %. In engen Zimmern bleibt er vorsichtig.</dd>
+</dl>
+</section>
+
+<section class="blue">
+<h2>Jetzt kann auch eine KI ans Steuer</h2>
+<div class="text"><p>MCP ist eine Art Steckdose, über die eine KI wie Claude Programme bedienen kann. SumoPilot hat jetzt so eine Steckdose.</p></div>
+<ol class="chain">
+<li><b>Du</b>„Schau nach, was unter dem Tisch liegt.“</li>
+<li><b>Claude</b>sieht das Kamerabild und entscheidet: 20° nach rechts, dann vorwärts.</li>
+<li><b>SumoPilot</b>prüft, ob der Weg frei ist, und gibt den Befehl weiter.</li>
+<li><b>Roboter</b>fährt. Danach geht ein neues Bild zurück an Claude.</li>
+</ol>
+<div class="two">
+<div><h3>Das kann die KI</h3><p>Kamerabild und Karte ansehen, fahren, drehen, Patrouille starten, springen, Haltung wechseln, Tricks, hupen, Augen einstellen und anhalten.</p>
+<h3>So behältst du die Kontrolle</h3><p>Nach jedem Start ist die KI-Steuerung aus. Eine einzelne Fahrt dauert höchstens fünf Sekunden, eine Patrouille höchstens zehn Minuten. Vor erkannten Hindernissen bremst die App selbst. Drückst du STOPP, hält er an und die KI ist ausgesperrt.</p>
+<p>Treppen erkennt weder die App noch die KI zuverlässig. Bitte absperren.</p></div>
+<div><h3>So richtest du sie ein</h3><ol class="steps"><li><a href="https://github.com/ynb-apt/SumoPilot/releases/latest">SumoPilot 2.0 installieren.</a></li><li>Den Roboter ins Haus-WLAN bringen. In seinem eigenen WLAN hat der Laptop kein Internet, und Claude braucht Internet.</li><li>In SumoPilot verbinden, dann „Mehr“ → „KI-Steuerung“ → „KI darf steuern“.</li><li>Im selben Menü den Einrichtungsbefehl kopieren und einmal im Terminal ausführen.</li><li>Claude Code neu starten und zum Beispiel schreiben: „Fahr mit dem Sumo eine Runde und beschreib, was du siehst.“</li></ol>
+<p>Dabei gehen die Kamerabilder an den Anbieter der KI. Ohne KI-Steuerung bleiben sie auf deinem Laptop.</p></div>
+</div>
+</section>
+
+<section>
+<h2>Hast du auch einen Jumping Sumo?</h2>
+<div class="text"><p>Dann probier SumoPilot aus und schreib, was klappt und was nicht. Jeder Bericht vom echten Roboter hilft.</p>
+<p><a href="https://github.com/ynb-apt/SumoPilot/releases/latest">Herunterladen</a> · <a href="https://github.com/ynb-apt/SumoPilot">Quelltext und Anleitung</a> · <a href="https://github.com/ynb-apt/SumoPilot/issues">Bericht schreiben</a></p>
+<p>SumoPilot ist ein unabhängiges Projekt unter der GPL-3.0 und nicht mit Parrot verbunden.</p></div>
+</section>
+<script>
+{
+const S=/*STORY*/[{"t":0,"way":0.0,"area":0.1,"off":0.00,"places":1,"known":0,"speed":0,"turn":0,"free":1.1},{"t":7,"way":2.6,"area":0.8,"off":0.05,"places":19,"known":0,"speed":0,"turn":-28,"free":0.1},{"t":13,"way":5.5,"area":1.3,"off":0.09,"places":48,"known":0,"speed":0,"turn":-18,"free":0.4},{"t":20,"way":8.7,"area":2.4,"off":0.11,"places":70,"known":0,"speed":29,"turn":0,"free":0.2},{"t":27,"way":11.3,"area":2.9,"off":0.10,"places":82,"known":0,"speed":12,"turn":0,"free":3.0},{"t":33,"way":13.9,"area":3.5,"off":0.10,"places":104,"known":0,"speed":0,"turn":-18,"free":3.0},{"t":40,"way":17.4,"area":4.3,"off":0.24,"places":124,"known":4,"speed":0,"turn":28,"free":0.1},{"t":47,"way":19.4,"area":5.0,"off":0.25,"places":147,"known":4,"speed":36,"turn":-11,"free":0.7},{"t":53,"way":22.2,"area":5.5,"off":0.68,"places":158,"known":4,"speed":24,"turn":7,"free":3.0},{"t":60,"way":23.9,"area":5.7,"off":0.62,"places":171,"known":4,"speed":0,"turn":33,"free":0.1}]/*END*/,$=i=>document.getElementById(i),n=v=>v.toLocaleString('de-DE');
+let i=0,timer=0;
+const pic=(k,w)=>`bilder/${String(k).padStart(2,'0')}-${w}`;
+S.forEach((_,k)=>['camera.jpg','depth.jpg','map.png'].forEach(w=>{new Image().src=pic(k,w)}));
+const show=k=>{i=k;$('at').value=k;$('cam').src=pic(k,'camera.jpg');$('dep').src=pic(k,'depth.jpg');$('map').src=pic(k,'map.png');
+const s=S[k];$('now').textContent=k?`Nach ${s.t} Sekunden: ${n(s.way)} Meter gefahren. Seine geschätzte Position liegt ${Math.round(s.off*100)} cm daneben.`:'Start: Die Karte ist noch fast leer.'};
+const stop=()=>{clearInterval(timer);timer=0;$('go').textContent='Abspielen'};
+$('at').max=S.length-1;
+$('at').addEventListener('input',e=>{stop();show(+e.target.value)});
+$('go').addEventListener('click',()=>{if(timer)return stop();if(i===S.length-1)show(0);$('go').textContent='Anhalten';timer=setInterval(()=>{if(i<S.length-1)show(i+1);if(i===S.length-1)stop()},1100)});
+show(S.length-1);
+}
+</script>
+</body>
+</html>

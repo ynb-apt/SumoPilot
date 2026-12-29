@@ -1,0 +1,18 @@
+#!/bin/sh
+# Stand-in for NetworkManager: one robot in range, normally connected to a home Wi-Fi.
+echo "$*" >> "$FAKE/nmcli.log"
+case "$*" in
+"-g RUNNING general") echo running;;
+"radio wifi") echo enabled;;
+"-g ACTIVE,SSID device wifi list --rescan no") echo 'no:Nachbar'; echo 'yes:Zuhause\: Süd';;
+"-g TYPE,DEVICE device") echo ethernet:eno2; echo wifi:wlan0;;
+"-g SSID device wifi list ifname wlan0 --rescan yes") echo 'Zuhause\: Süd'; echo JumpingSumo-w123;;
+"-g DEVICE,UUID connection show --active") echo wlan0:1111-2222; echo docker0:3333;;
+"connection delete"*) [ -e "$FAKE/profile" ] || { echo "Error: unknown connection"; exit 10; }; rm "$FAKE/profile";;
+"connection add"*) touch "$FAKE/profile";;
+"-w 45 connection up id"*) [ -e "$FAKE/profile" ] || exit 10
+  # the third time it takes forever
+  echo x >> "$FAKE/ups"; [ "$(wc -l < "$FAKE/ups")" -lt 3 ] || exec sleep 30;;
+"-w 40 connection up uuid 1111-2222"|"-w 0 connection up uuid 1111-2222") ;;
+*) echo "unexpected: $*" >> "$FAKE/nmcli.log"; exit 2;;
+esac

@@ -1,0 +1,11 @@
+SumoPilot is free software under the GNU General Public License, version 3: https://github.com/ynb-apt/SumoPilot
+It contains:
+
+ONNX Runtime 1.32.0, Copyright (c) Microsoft Corporation, MIT License
+https://github.com/microsoft/onnxruntime (further notices in ThirdPartyNotices.txt)
+
+Depth Anything V2 Small (depth.onnx, 8 bit), Apache License 2.0
+https://github.com/DepthAnything/Depth-Anything-V2
+converted by https://huggingface.co/onnx-community/depth-anything-v2-small
+
+The licence texts: https://opensource.org/license/mit and https://www.apache.org/licenses/LICENSE-2.0

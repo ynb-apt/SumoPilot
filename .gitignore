@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+__pycache__/
+desktop/build/
+desktop/ai/*.onnx
+desktop/ai/*.jar
+desktop/ai/*.part
+*.apk
+*.deb
+/SumoPilot-Desktop.jar
+/Simulation*.png

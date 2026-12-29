@@ -1,0 +1,4 @@
+package app.sumopilot.robot;
+import java.io.File; import java.util.*;
+public final class Peaks { public static void main(String[] a) throws Exception { File[] f=new File(a[0]).listFiles(); Arrays.sort(f); var c=new Compass(RoomMapper.LENS); var un=Compass.class.getDeclaredMethod("unroll",byte[].class,int.class,int.class); un.setAccessible(true); var al=Compass.class.getDeclaredMethod("alike",float[].class,float[].class,int.class,int.class,int.class); al.setAccessible(true);
+ for(int k=1;k+1<a.length;k+=2){ float[] p=(float[])un.invoke(c,RealVideo.grey(f[Integer.parseInt(a[k])]),320,240), q=(float[])un.invoke(c,RealVideo.grey(f[Integer.parseInt(a[k+1])]),320,240); System.out.print(a[k]+">"+a[k+1]+": "); for(int s=-72;s<=72;s+=6){ double m=-1; for(int n=-3;n<=3;n++) m=Math.max(m,(double)al.invoke(null,p,q,s,n,1)); System.out.printf(Locale.US,"%d:%.2f ",s,m);} System.out.println(); } } }
