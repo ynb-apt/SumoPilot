@@ -40,6 +40,7 @@ page. [More languages](#translate) are very welcome.
 | Gamepad | ✓ | ✓ (Linux) |
 | Joins your home Wi-Fi, so you can drive through the whole house | ✓ | ✓ (Linux) |
 | Tilt steering, recording and repeating a drive | ✓ | |
+| **VR mode**: slide the phone into a headset and drive with a gamepad | ✓ | |
 | **Patrol**: drives around by itself and avoids obstacles | | ✓ |
 | **Map** of the room, drawn while driving, from the camera alone | | ✓ |
 | Follows a coloured ball | | ✓ |
@@ -57,8 +58,8 @@ turn on AI control.
 ### What has been tried on a real robot?
 
 - **Works:** connecting, driving, jumping, home Wi-Fi (a first attempt failed, the next one worked) and patrol.
-- **Only tested in simulation so far:** ball following, own sounds, eye lights, the 5 GHz switch, AI control and
-  everything that is new since version 2.0, including the improved map and patrol. The first version of the map
+- **Only tested in simulation so far:** ball following, own sounds, eye lights, the 5 GHz switch, AI control, VR mode
+  and everything that is new since version 2.0, including the improved map and patrol. The first version of the map
   was wrong in a real home.
 
 If you have a Jumping Sumo, [your report](https://github.com/ynb-apt/SumoPilot/issues/new/choose) helps a lot.
@@ -86,6 +87,22 @@ If a firewall is running, the robot must be allowed to answer: `sudo ufw allow 4
 > [!WARNING]
 > Keep fingers and faces away from the jumping arm. Block stairs before you start a patrol: neither the robot nor
 > an AI recognises them reliably. The robot has no password, so anyone in the same Wi-Fi can control it.
+
+### VR mode (Android)
+
+Not tried with a real headset yet. Connect a gamepad to the phone, press **Start** on it (or **More → VR mode**) and
+slide the phone into the headset. The robot has only one camera, so both eyes see the same picture, without depth.
+
+<p align="center">
+  <img src="docs/img/android-vr-en.webp" alt="VR mode: the camera picture side by side for both eyes, with battery, signal and speed" width="560">
+</p>
+
+- **D-pad:** left and right set the eye distance, up and down the picture size.
+- **Press the left stick:** lens correction off, light or strong.
+- **Select:** speed. **Start**, or tapping the screen twice, ends VR mode.
+
+The picture lags a little and only has about 15 frames per second, which can make you feel sick. Sit down, start at
+the slowest speed and stop as soon as you feel unwell.
 
 ### Controls of the desktop app
 

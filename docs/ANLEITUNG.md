@@ -55,7 +55,27 @@ Fotos sind Standbilder aus dem Kamerabild und landen in der Galerie unter `Pictu
 
 Per Bluetooth mit dem Handy verbinden, mehr ist nicht nötig. Linker Stick fährt, die hinteren
 Schultertasten geben Gas und bremsen, L1/R1 drehen um 90°, A springt hoch, X weit, Y spannt die
-Feder, B ist STOPP (Bezeichnungen wie beim Xbox-Gamepad).
+Feder, B ist STOPP (Bezeichnungen wie beim Xbox-Gamepad). „Select“ wechselt das Tempo.
+
+### VR-Modus
+
+Noch nicht mit einem echten Headset erprobt. Für Headsets, in die man das Handy schiebt. Erst das Gamepad
+verbinden, dann „Mehr“ → „VR-Modus“ oder „Start“ am Gamepad drücken und das Handy einlegen. Beide Augen sehen
+dasselbe Bild, denn der Roboter hat nur eine Kamera; räumlich wirkt es deshalb nicht. Den Kopf zu drehen
+bewegt nichts, gelenkt wird mit dem Gamepad.
+
+![VR-Modus: dasselbe Kamerabild für beide Augen](img/android-vr.webp)
+
+| Gamepad | |
+|---|---|
+| Steuerkreuz links, rechts | Augenabstand: so einstellen, dass aus zwei Bildern eins wird |
+| Steuerkreuz hoch, runter | Bildgröße |
+| linken Stick drücken | Linsenausgleich aus, leicht, stark: so wählen, dass gerade Kanten gerade aussehen |
+| Select | Tempo |
+| Start | VR-Modus beenden (auch: zweimal auf den Bildschirm tippen oder „Zurück“) |
+
+Die Einstellungen bleiben gespeichert. Das Bild kommt etwas verspätet und nur etwa 15-mal je Sekunde, dabei
+kann einem schwindelig werden: im Sitzen fahren, mit Tempo 1 anfangen und beim ersten Unwohlsein aufhören.
 
 ## Am Computer
 
@@ -345,6 +365,7 @@ simulator/lab/build.sh /tmp/lab
 | `MainActivity.java` | WLAN-Auswahl und Bedienung |
 | `VideoRecorder.java` | speichert das Kamerabild als MP4 |
 | `JoystickView.java`, `VideoView.java` | Fahrhebel, Kamerabild |
+| `VrOptics.java` | wo und wie verzerrt das Bild im VR-Modus für jedes Auge liegt |
 | `desktop/…/Main.java` | Computer-App: Fenster, Verbindung, Tastatur (nutzt `robot/` mit) |
 | `desktop/…/Text.java`, `lang/` | Texte der Computer-App und ihre Übersetzungen (Handy: `res/values`, `res/values-de`) |
 | `desktop/…/Wifi.java` | wechselt mit dem Computer ins Roboter-WLAN und zurück |

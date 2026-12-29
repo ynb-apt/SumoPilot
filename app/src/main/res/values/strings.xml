@@ -55,6 +55,16 @@
     <string name="tape_started">From now on the app remembers your drive</string>
     <string name="tape_ended">Drive remembered. Repeat it under “More”</string>
     <string name="tape_playing">Repeating the drive. STOP or the stick ends it</string>
+    <string name="vr">VR mode</string>
+    <string name="vr_started">VR mode\nD-pad: adjust the picture\nStart or double tap: end</string>
+    <string name="vr_no_pad">No controller connected\nDouble tap: end VR mode</string>
+    <string name="vr_eyes">Eye distance %d mm</string>
+    <string name="vr_size">Picture size %d %%</string>
+    <string-array name="vr_curves">
+        <item>Lens correction: off</item>
+        <item>Lens correction: light</item>
+        <item>Lens correction: strong</item>
+    </string-array>
     <string name="disconnect">Disconnect</string>
     <string name="stop">STOP</string>
     <string name="long_jump">Long\njump</string>

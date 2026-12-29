@@ -35,6 +35,7 @@ sprechen Deutsch und Englisch.
 | Gamepad | ✓ | ✓ (Linux) |
 | Haus-WLAN: im ganzen Haus fahren | ✓ | ✓ (Linux) |
 | Kipp-Lenkung, Fahrt merken und wiederholen | ✓ | |
+| **VR-Modus**: Handy ins Headset schieben und mit dem Gamepad fahren | ✓ | |
 | **Patrouille**: fährt selbst umher und weicht aus | | ✓ |
 | **Karte** vom Raum, nur aus dem Kamerabild | | ✓ |
 | Ball verfolgen | | ✓ |
@@ -53,8 +54,8 @@ einschaltest.
 
 - **Klappt:** Verbinden, Fahren, Springen, Haus-WLAN (ein erster Versuch schlug fehl, der nächste klappte) und
   Patrouille.
-- **Bisher nur simuliert:** Ball verfolgen, eigene Töne, Augen, 5-GHz-Umschaltung, KI-Steuerung und alles Neue seit
-  Version 2.0, auch die verbesserte Karte und Patrouille. Die erste Fassung der Karte war in einer echten Wohnung falsch.
+- **Bisher nur simuliert:** Ball verfolgen, eigene Töne, Augen, 5-GHz-Umschaltung, KI-Steuerung, VR-Modus und alles
+  Neue seit Version 2.0, auch die verbesserte Karte und Patrouille. Die erste Fassung der Karte war in einer echten Wohnung falsch.
 
 Hast du einen Jumping Sumo? Dann hilft [dein Bericht](https://github.com/ynb-apt/SumoPilot/issues/new/choose) sehr.
 

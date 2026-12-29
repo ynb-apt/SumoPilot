@@ -1,11 +1,14 @@
 package app.sumopilot;
 
+import android.annotation.SuppressLint;
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -46,6 +49,8 @@ import android.widget.EditText;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import app.sumopilot.robot.Finder;
 import app.sumopilot.robot.HomeWifi;
@@ -90,6 +95,11 @@ public final class MainActivity extends Activity {
     private int speedLevel;
     private float stickX, stickY, tilt;
     private boolean tiltSteering, recording;
+
+    private boolean vr;
+    private float vrEyes, vrSize;
+    private int vrCurve, hatX, hatY;
+    private Object vrBack; // an OnBackInvokedCallback, which Android 12 and older do not know
 
     // "Repeat drive": everything done between start and end, with its time.
     private record Step(long at, RobotAction action) {}
@@ -470,6 +480,7 @@ public final class MainActivity extends Activity {
         if (client != null) client.close();
         client = null;
         attempt++;
+        setVr(false);
         releaseNetwork();
         stayAwake(false);
         if (recording) toggleRecording();
@@ -549,11 +560,15 @@ public final class MainActivity extends Activity {
             post(() -> {
                 battery.setText(getString(R.string.battery, percent));
                 battery.setTextColor(getColor(percent <= 15 ? R.color.warning : R.color.shell));
+                showReadout();
             });
         }
 
         @Override public void onLinkQuality(int q) {
-            post(() -> link.setText(getString(R.string.link, q)));
+            post(() -> {
+                link.setText(getString(R.string.link, q));
+                showReadout();
+            });
         }
 
         @Override public void onPosture(int posture) {
@@ -620,6 +635,7 @@ public final class MainActivity extends Activity {
     private void setSpeedLevel(int level) {
         speedLevel = Math.floorMod(level, SPEED_LIMIT.length);
         speed.setText(getResources().getStringArray(R.array.speeds)[speedLevel]);
+        showReadout();
         getPreferences(MODE_PRIVATE).edit().putInt("speed", speedLevel).apply();
         drive();
     }
@@ -627,7 +643,8 @@ public final class MainActivity extends Activity {
     private void drive() {
         if (client == null || playing) return;
         // Tilting only steers while a finger is on the stick: letting go always stops the robot.
-        float x = tiltSteering && stickY != 0 ? tilt : stickX;
+        // In a headset the phone tilts with every nod.
+        float x = tiltSteering && !vr && stickY != 0 ? tilt : stickX;
         int s = Math.round(stickY * SPEED_LIMIT[speedLevel]), t = Math.round(x * TURN_LIMIT[speedLevel]);
         if (taping) tape.add(new Step(SystemClock.uptimeMillis() - tapeStart, c -> c.drive(s, t)));
         client.drive(s, t);
@@ -673,6 +690,7 @@ public final class MainActivity extends Activity {
             int voice = i;
             onChoose(sub, voices[i], () -> perform(c -> c.voice(voice)));
         }
+        onChoose(menu, getString(R.string.vr), () -> setVr(true));
         onChoose(menu, getString(tiltSteering ? R.string.tilt_off : R.string.tilt_on), this::toggleTilt);
         onChoose(menu, getString(taping ? R.string.tape_end : R.string.tape_start), this::toggleTape);
         if (!taping && !tape.isEmpty()) onChoose(menu, getString(R.string.tape_play), this::play);
@@ -730,7 +748,7 @@ public final class MainActivity extends Activity {
             x = Math.abs(x) < 0.1f ? 0 : x;
             if (x == tilt) return;
             tilt = x;
-            if (stickY != 0) drive();
+            if (stickY != 0 && !vr) drive();
         }
         @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
     };
@@ -771,7 +789,10 @@ public final class MainActivity extends Activity {
         @Override public void onInputDeviceAdded(int id) {}
         @Override public void onInputDeviceChanged(int id) {}
         // A pad that runs out of battery cannot report "stick released" any more.
-        @Override public void onInputDeviceRemoved(int id) { joystick.release(); }
+        @Override public void onInputDeviceRemoved(int id) {
+            joystick.release();
+            if (vr && !gamepadConnected()) toast(R.string.vr_no_pad);
+        }
     };
 
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
@@ -781,10 +802,17 @@ public final class MainActivity extends Activity {
         float brake = Math.max(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE));
         float y = -e.getAxisValue(MotionEvent.AXIS_Y) + gas - brake;
         joystick.push(e.getAxisValue(MotionEvent.AXIS_X), Math.max(-1, Math.min(1, y)));
+        // Many controllers report their direction pad as an axis instead of as buttons.
+        int x = Math.round(e.getAxisValue(MotionEvent.AXIS_HAT_X)), up = -Math.round(e.getAxisValue(MotionEvent.AXIS_HAT_Y));
+        if (vr && x != hatX) adjustVr(x, 0);
+        if (vr && up != hatY) adjustVr(0, up);
+        hatX = x;
+        hatY = up;
         return true;
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (onVrKey(e)) return true;
         RobotAction action = client == null ? null : gamepadAction(e.getKeyCode());
         if (action == null) return super.dispatchKeyEvent(e);
         if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
@@ -804,6 +832,103 @@ public final class MainActivity extends Activity {
             case KeyEvent.KEYCODE_BUTTON_R1: return c -> c.turnBy(90);
             default: return null;
         }
+    }
+
+    // ---- VR: the phone in a headset, driven with a controller ----
+
+    /** The robot has one camera, so both eyes see the same picture. */
+    private void setVr(boolean on) {
+        if (on == vr || on && (client == null || controls.getVisibility() != View.VISIBLE)) return;
+        vr = on;
+        joystick.release();
+        controls.setVisibility(on ? View.GONE : View.VISIBLE);
+        // Otherwise the picture would turn over when looking up or down.
+        setRequestedOrientation(on ? ActivityInfo.SCREEN_ORIENTATION_LOCKED
+                : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        WindowManager.LayoutParams window = getWindow().getAttributes();
+        window.screenBrightness = on ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+                : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        getWindow().setAttributes(window);
+        if (Build.VERSION.SDK_INT >= 33) catchBack(on);
+        video.setVr(on ? () -> setVr(false) : null);
+        if (!on) return;
+        SharedPreferences saved = getPreferences(MODE_PRIVATE);
+        vrEyes = saved.getFloat("vr_eyes", 63);
+        vrSize = saved.getFloat("vr_size", 1);
+        vrCurve = saved.getInt("vr_curve", 1);
+        video.setOptics(vrEyes, vrSize, vrCurve);
+        showReadout();
+        toast(gamepadConnected() ? R.string.vr_started : R.string.vr_no_pad);
+    }
+
+    /** Going back leaves VR, not the robot. */
+    @TargetApi(33) private void catchBack(boolean on) {
+        OnBackInvokedDispatcher back = getOnBackInvokedDispatcher();
+        if (vrBack != null) back.unregisterOnBackInvokedCallback((OnBackInvokedCallback) vrBack);
+        vrBack = null;
+        if (!on) return;
+        OnBackInvokedCallback leave = () -> setVr(false);
+        back.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, leave);
+        vrBack = leave;
+    }
+
+    /** Android 12 and older; newer versions call what {@link #catchBack} registers. */
+    @SuppressLint("GestureBackNavigation") @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() {
+        if (vr) setVr(false);
+        else super.onBackPressed();
+    }
+
+    private static boolean gamepadConnected() {
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (d != null && d.supportsSource(InputDevice.SOURCE_JOYSTICK)) return true;
+        }
+        return false;
+    }
+
+    /** Buttons that change the view or the speed, not the robot; no one can reach the screen in a headset. */
+    private boolean onVrKey(KeyEvent e) {
+        if (client == null) return false;
+        Runnable action = null;
+        switch (e.getKeyCode()) {
+            case KeyEvent.KEYCODE_BUTTON_START: action = () -> setVr(!vr); break;
+            case KeyEvent.KEYCODE_BUTTON_SELECT: action = () -> setSpeedLevel(speedLevel + 1); break;
+            case KeyEvent.KEYCODE_BUTTON_THUMBL: if (vr) action = this::nextCurve; break;
+            case KeyEvent.KEYCODE_DPAD_LEFT: if (vr) action = () -> adjustVr(-1, 0); break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: if (vr) action = () -> adjustVr(1, 0); break;
+            case KeyEvent.KEYCODE_DPAD_UP: if (vr) action = () -> adjustVr(0, 1); break;
+            case KeyEvent.KEYCODE_DPAD_DOWN: if (vr) action = () -> adjustVr(0, -1); break;
+            default:
+        }
+        if (action == null) return false;
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) action.run();
+        return true;
+    }
+
+    /** One step: the two pictures further apart (1) or closer (-1), larger (1) or smaller (-1). */
+    private void adjustVr(int apart, int larger) {
+        if (apart == 0 && larger == 0) return;
+        vrEyes = Math.max(VrOptics.MIN_EYES, Math.min(VrOptics.MAX_EYES, vrEyes + apart));
+        vrSize = Math.max(VrOptics.MIN_SIZE, Math.min(VrOptics.MAX_SIZE, vrSize + larger * 0.05f));
+        applyVr(apart != 0 ? getString(R.string.vr_eyes, Math.round(vrEyes))
+                : getString(R.string.vr_size, Math.round(vrSize * 100)));
+    }
+
+    private void nextCurve() {
+        vrCurve = (vrCurve + 1) % VrOptics.CURVES;
+        applyVr(getResources().getStringArray(R.array.vr_curves)[vrCurve]);
+    }
+
+    private void applyVr(String notice) {
+        getPreferences(MODE_PRIVATE).edit().putFloat("vr_eyes", vrEyes).putFloat("vr_size", vrSize)
+                .putInt("vr_curve", vrCurve).apply();
+        video.setOptics(vrEyes, vrSize, vrCurve);
+        video.showNotice(notice);
+    }
+
+    private void showReadout() {
+        if (vr) video.setReadout(battery.getText() + "   " + link.getText() + "\n" + speed.getText());
     }
 
     // ---- pictures ----
@@ -850,5 +975,8 @@ public final class MainActivity extends Activity {
         }, "photo").start();
     }
 
-    private void toast(int text) { Toast.makeText(this, text, Toast.LENGTH_SHORT).show(); }
+    private void toast(int text) {
+        if (vr) video.showNotice(getString(text));
+        else Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+    }
 }

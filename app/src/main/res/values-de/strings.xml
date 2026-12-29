@@ -54,6 +54,16 @@
     <string name="tape_started">Ab jetzt merkt sich die App deine Fahrt</string>
     <string name="tape_ended">Fahrt gemerkt. Abspielen unter „Mehr“</string>
     <string name="tape_playing">Fahrt läuft. STOPP oder Hebel bricht ab</string>
+    <string name="vr">VR-Modus</string>
+    <string name="vr_started">VR-Modus\nSteuerkreuz: Bild einstellen\nStart oder Doppeltippen: beenden</string>
+    <string name="vr_no_pad">Kein Controller verbunden\nDoppeltippen: VR-Modus beenden</string>
+    <string name="vr_eyes">Augenabstand %d mm</string>
+    <string name="vr_size">Bildgröße %d %%</string>
+    <string-array name="vr_curves">
+        <item>Linsenausgleich: aus</item>
+        <item>Linsenausgleich: leicht</item>
+        <item>Linsenausgleich: stark</item>
+    </string-array>
     <string name="disconnect">Trennen</string>
     <string name="stop">STOPP</string>
     <string name="long_jump">Weit\nspringen</string>
